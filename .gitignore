@@ -1,0 +1,5 @@
+.env
+main
+configs
+kantan.db
+kantan.db-journal
