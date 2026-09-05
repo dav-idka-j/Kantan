@@ -21,6 +21,7 @@ func (server *RssServer) Start() {
 	// TODO: Add simple frontend for testing rss feeds
 
 	// TODO: All the logic goes here for creating the endpoint for all the rss feeds
+	//server.rssServerConfig.gelbooru.UpdateFeeds()
 
 	port := server.rssServerConfig.port
 	baseUrl := server.rssServerConfig.baseUrl

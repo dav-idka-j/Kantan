@@ -7,15 +7,15 @@ import (
 	"strings"
 
 	"github.com/joho/godotenv"
-	"nihas101.de/kantan/internal/persistance"
-	"nihas101.de/kantan/internal/sources"
+	gelb "nihas101.de/kantan/internal/gelbooru"
+	persist "nihas101.de/kantan/internal/persistence"
 )
 
 type RssServerConfig struct {
 	baseUrl     string
 	port        int
-	persistance persistance.Persistance
-	gelbooru    *sources.Gelbooru
+	persistence persist.Persistence
+	gelbooru    *gelb.Gelbooru
 }
 
 func LoadFromEnvFile() *RssServerConfig {
@@ -27,13 +27,15 @@ func LoadFromEnvFile() *RssServerConfig {
 	baseUrl := getString("BASE_URL", "localhost")
 	port := getInt("PORT", 24454)
 
-	persistance := getPersistance()
-	gelbooru := getGelbooru()
+	persistence := persistence()
+	defer persistence.Close()
+
+	gelbooru := gelbooru()
 
 	return &RssServerConfig{
 		baseUrl:     baseUrl,
 		port:        port,
-		persistance: persistance,
+		persistence: persistence,
 		gelbooru:    gelbooru,
 	}
 
@@ -58,24 +60,24 @@ func getInt(key string, fallback int) int {
 	}
 }
 
-func getPersistance() persistance.Persistance {
+func persistence() persist.Persistence {
 	dataBaseUrl := getString("DATABASE_URL", "")
 	cacheSize := getInt("ARTIST_CACHE_SIZE", 200)
 
 	if dataBaseUrl == "" {
 		log.Print("Using in-memory cache")
-		return persistance.NewInMemory(cacheSize)
+		return persist.NewInMemory(cacheSize)
 	} else {
 		log.Print("Using sqlite cache")
-		return persistance.NewSqlite(dataBaseUrl, cacheSize)
+		return persist.NewSqlite(dataBaseUrl, cacheSize)
 	}
 }
 
-func getGelbooru() *sources.Gelbooru {
+func gelbooru() *gelb.Gelbooru {
 	apiKey := getString("GELBOORU_API_KEY", "")
 	userId := getString("GELBOORU_USER_ID", "")
 	fetchLimit := getInt("GELBOORU_FETCH_LIMIT", 20)
 	updateIntervalMinutes := getInt("UPDATE_INTERVAL_MINUTES", 10)
 
-	return sources.NewGelbooru(apiKey, userId, fetchLimit, updateIntervalMinutes)
+	return gelb.NewGelbooru(apiKey, userId, fetchLimit, updateIntervalMinutes)
 }
