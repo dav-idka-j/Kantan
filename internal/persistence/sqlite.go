@@ -57,6 +57,11 @@ func (sql *Sqlite) Persist(post Post) {
 	// TODO: ...
 }
 
+func (sql *Sqlite) GetLatestPosts(feedId string, limit int) []Post {
+	// TODO: ...
+	return nil
+}
+
 func (sql *Sqlite) Close() {
 	sql.db.Close()
 }

@@ -1,9 +1,13 @@
 package gelbooru
 
 import (
+	"context"
 	"log"
 	"os"
 	"path/filepath"
+	"time"
+
+	"nihas101.de/kantan/internal/scheduler"
 )
 
 type Gelbooru struct {
@@ -37,8 +41,8 @@ func NewGelbooru(
 	return gelbooru
 }
 
-func (gelbooru *Gelbooru) parseFeeds() error {
-	configLocation := gelbooru.configLocation
+func (g *Gelbooru) parseFeeds() error {
+	configLocation := g.configLocation
 	entries, readDirErr := os.ReadDir(configLocation)
 	if readDirErr != nil {
 		return readDirErr
@@ -55,16 +59,32 @@ func (gelbooru *Gelbooru) parseFeeds() error {
 			continue
 		}
 		log.Printf("Parsed feed: (%s)", entry.Name())
-		gelbooru.feeds = append(gelbooru.feeds, *gelbooruFeed)
+		g.feeds = append(g.feeds, *gelbooruFeed)
 	}
 
 	return nil
 }
 
-func (gelbooru *Gelbooru) UpdateFeeds() {
+func (g *Gelbooru) ScheduleFeeds(rateLimiter *scheduler.RateLimiter, ctx context.Context) error {
 	// TODO: Run all the updates
-	// TODO: Remember to put rate limiting etc in here!
-	for _, feed := range gelbooru.feeds {
-		feed.fetchGelbooruPosts(gelbooru.apiKey, gelbooru.userId, gelbooru.fetchLimit)
+
+	rateLimitKey := "gelbooru.com"
+	jobs := make([]scheduler.Job, 0, len(g.feeds))
+	limitErr := rateLimiter.SetLimit(rateLimitKey, 5) // TODO: Check if this is the correct limit
+	if limitErr != nil {
+		return limitErr
 	}
+
+	for _, feed := range g.feeds {
+		feedFetcher := NewGelbooruFeedFetcher(feed, g.apiKey, g.userId, g.fetchLimit, rateLimitKey)
+		jobs = append(jobs, feedFetcher)
+	}
+
+	sched := scheduler.NewScheduler(time.Minute*10, jobs, rateLimiter)
+	sched.Start(ctx)
+
+	//for _, feed := range gelbooru.feeds {
+	//	feed.fetchGelbooruPosts(gelbooru.apiKey, gelbooru.userId, gelbooru.fetchLimit)
+	//}
+	return nil
 }
