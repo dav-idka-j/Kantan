@@ -1,9 +1,9 @@
 package persistence
 
 type Persistence interface {
-	Create(feed Feed)
-	Delete(feed Feed)
-	Persist(post Post)
-	GetLatestPosts(feedId string, limit int) []Post
+	Create(feed InternalFeed) error
+	Delete(feed InternalFeed) error
+	Persist(post InternalPost) error
+	GetLatestPosts(feedId string, limit int) ([]InternalPost, error)
 	Close()
 }

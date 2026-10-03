@@ -1,6 +1,9 @@
 package gelbooru
 
-import "log"
+import (
+	"context"
+	"log"
+)
 
 type GelbooruFeedFetcher struct {
 	feed         GelbooruFeed
@@ -26,7 +29,8 @@ func NewGelbooruFeedFetcher(
 	}
 }
 
-func (g *GelbooruFeedFetcher) Run() {
+func (g *GelbooruFeedFetcher) Run(ctx context.Context) {
+	// TODO: Propagate the context to the request call
 	log.Printf("Triggered fetch")
 	g.feed.fetchGelbooruPosts(g.apiKey, g.userId, g.fetchLimit)
 }

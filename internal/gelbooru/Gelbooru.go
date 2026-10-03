@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"nihas101.de/kantan/internal/persistence"
 	"nihas101.de/kantan/internal/scheduler"
 )
 
@@ -24,6 +25,7 @@ func NewGelbooru(
 	userId string,
 	fetchLimit int,
 	updateIntervalMinutes int,
+	persistence persistence.Persistence,
 ) *Gelbooru {
 	gelbooru := &Gelbooru{
 		apiKey:                apiKey,
@@ -33,7 +35,7 @@ func NewGelbooru(
 		configLocation:        "./configs/gelbooru/",
 	}
 
-	feedsErr := gelbooru.parseFeeds()
+	feedsErr := gelbooru.parseFeeds(persistence)
 	if feedsErr != nil {
 		log.Printf("Failed to initialize gelbooru feeds: %v", feedsErr)
 	}
@@ -41,7 +43,7 @@ func NewGelbooru(
 	return gelbooru
 }
 
-func (g *Gelbooru) parseFeeds() error {
+func (g *Gelbooru) parseFeeds(persistence persistence.Persistence) error {
 	configLocation := g.configLocation
 	entries, readDirErr := os.ReadDir(configLocation)
 	if readDirErr != nil {
@@ -53,7 +55,7 @@ func (g *Gelbooru) parseFeeds() error {
 			continue
 		}
 		configPath := filepath.Join(configLocation, entry.Name())
-		gelbooruFeed, gelbooruFeedErr := ParseGelbooruFeed(configPath)
+		gelbooruFeed, gelbooruFeedErr := ParseGelbooruFeed(configPath, persistence)
 		if gelbooruFeedErr != nil {
 			log.Printf("Failed to parse gelbooru feed (%s): %v", entry.Name(), gelbooruFeedErr)
 			continue

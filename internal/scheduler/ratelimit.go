@@ -6,17 +6,20 @@ import (
 	"log"
 	"sync"
 
+	"github.com/alitto/pond/v2"
 	"golang.org/x/time/rate"
 )
 
 type RateLimiter struct {
-	mu       sync.Mutex
-	limiters map[string]*rate.Limiter
+	mu         sync.Mutex
+	limiters   map[string]*rate.Limiter
+	workerPool pond.Pool
 }
 
 func NewRateLimiter() *RateLimiter {
 	return &RateLimiter{
-		limiters: make(map[string]*rate.Limiter),
+		limiters:   make(map[string]*rate.Limiter),
+		workerPool: pond.NewPool(2), // TODO: Make this configurable
 	}
 }
 
@@ -63,7 +66,10 @@ func (rl *RateLimiter) Do(ctx context.Context, job Job) error {
 		return err
 	}
 
-	// TODO: We should avoid launching an unlimited number of goroutines in favour of using a worker pool
-	go job.Run()
+	rl.workerPool.Submit(func() {
+		job.Run(ctx)
+	})
 	return nil
 }
+
+// TODO: Stop the workerPool when the rate limiter is destroyed

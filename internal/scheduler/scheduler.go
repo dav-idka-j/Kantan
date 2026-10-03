@@ -21,8 +21,21 @@ func NewScheduler(updateInterval time.Duration, jobs []Job, rateLimiter *RateLim
 	}
 }
 
+func (s *Scheduler) runJobs(ctx context.Context) {
+	for _, job := range s.jobs {
+		if job == nil {
+			log.Printf("scheduler: job is nil, skipping...")
+			continue
+		}
+		log.Printf("scheduler: Starting job with rlk %s", job.RateLimitKey()) // TODO: Don't use rlk here, instead make it so jobs have a unique id
+		err := s.rateLimiter.Do(ctx, job)
+		if err != nil {
+			log.Printf("scheduler: Failed to schedule job %s - %v", job.RateLimitKey(), err) // TODO: Don't use rlk here, instead make it so jobs have a unique id
+		}
+	}
+}
+
 // TODO: Instead of having a global timer, maybe we should schedule per feed?
-// TODO: It takes 10 minutes before the first schedule begins
 func (s *Scheduler) Start(ctx context.Context) {
 	if s.rateLimiter == nil {
 		panic("scheduler: nil rate limiter")
@@ -31,23 +44,16 @@ func (s *Scheduler) Start(ctx context.Context) {
 		panic("scheduler: update interval must be positive")
 	}
 	log.Printf("Schedule started")
+
+	s.runJobs(ctx) // TODO: Calculate if we need to delay first before triggering the first run
+
 	ticker := time.NewTicker(s.updateInterval)
 	defer ticker.Stop()
 
 	for {
 		select {
 		case <-ticker.C:
-			for _, job := range s.jobs {
-				if job == nil {
-					log.Printf("scheduler: job is nil, skipping...")
-					continue
-				}
-				log.Printf("scheduler: Starting job with rlk %s", job.RateLimitKey()) // TODO: Don't use rlk here, instead make it so jobs have a unique id
-				err := s.rateLimiter.Do(ctx, job)
-				if err != nil {
-					log.Printf("scheduler: Failed to schedule job %s - %v", job.RateLimitKey(), err) // TODO: Don't use rlk here, instead make it so jobs have a unique id
-				}
-			}
+			s.runJobs(ctx)
 
 		case <-ctx.Done():
 			return

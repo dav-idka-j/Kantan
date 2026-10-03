@@ -5,6 +5,9 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"time"
+
+	"nihas101.de/kantan/internal/persistence"
 )
 
 type GelbooruFeed struct {
@@ -13,18 +16,33 @@ type GelbooruFeed struct {
 	IconUrl     string `json:"ICON_URL,omitempty"`
 	FeedTitle   string `json:"FEED_TITLE,omitempty"`
 	MinScore    int    `json:"MIN_SCORE,omitempty"`
+	persistance persistence.Persistence
 }
 
-func ParseGelbooruFeed(gelbooruFeedPath string) (*GelbooruFeed, error) {
+const gelbooruFeedType = "gelbooru:"
+
+func (feed *GelbooruFeed) feedId() string {
+	return gelbooruFeedType + feed.ArtistName
+}
+
+func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persistence) (*GelbooruFeed, error) {
 	data, readFileErr := os.ReadFile(gelbooruFeedPath)
 	if readFileErr != nil {
 		return nil, readFileErr
 	}
 
 	var gf GelbooruFeed
-	err := json.Unmarshal([]byte(data), &gf)
-	if err != nil {
-		return nil, err
+	unmashalErr := json.Unmarshal([]byte(data), &gf)
+	if unmashalErr != nil {
+		return nil, unmashalErr
+	}
+
+	gf.persistance = persistance
+	feedId := gf.feedId()
+	feed := persistence.NewInternalFeed(feedId, gf.FeedTitle, time.Now())
+	createErr := gf.persistance.Create(*feed)
+	if createErr != nil {
+		return nil, createErr
 	}
 
 	return &gf, nil
@@ -48,6 +66,29 @@ func (feed GelbooruFeed) fetchGelbooruPosts(apiKey string, userId string, limit 
 		return
 	}
 
-	// TODO: Handle the response by saving it to the cache
-	log.Printf("Response: %v", response)
+	// TODO: Remove after done with debugging
+	//log.Printf("Response: %v", response)
+
+	for _, gp := range response.Post {
+		data := make(map[string]string)
+		data["Title"] = gp.Title
+		data["SampleUrl"] = gp.SampleUrl
+		data["Tags"] = gp.Tags
+		// TODO: Add/Remove data as it makes sense
+
+		parsedTime, parseErr := time.Parse(time.RubyDate, gp.CreatedAt)
+		if parseErr != nil {
+			log.Printf("Failed to parse CreatedAt: %v (%s)", parseErr, gp.CreatedAt)
+		}
+		ip := persistence.NewInternalPost(
+			strconv.Itoa(gp.Id),
+			feed.feedId(),
+			parsedTime,
+			data,
+		)
+		persistErr := feed.persistance.Persist(*ip) // TODO: Batch this instead of Persisting every single post by itself
+		if persistErr != nil {
+			log.Printf("Failed to persist post %v: %v", ip.Id, persistErr)
+		}
+	}
 }

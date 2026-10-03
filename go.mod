@@ -3,6 +3,8 @@ module nihas101.de/kantan
 go 1.26.0
 
 require (
+	github.com/alitto/pond/v2 v2.7.1 // indirect
+	github.com/gorilla/feeds v1.2.0 // indirect
 	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/mattn/go-sqlite3 v1.14.52 // indirect
 	github.com/mfridman/interpolate v0.0.2 // indirect

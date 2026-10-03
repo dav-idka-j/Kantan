@@ -27,10 +27,9 @@ func LoadFromEnvFile() *RssServerConfig {
 	baseUrl := getString("BASE_URL", "localhost")
 	port := getInt("PORT", 24454)
 
-	persistence := persistence()
-	defer persistence.Close()
+	persistence := persistence() // TODO: Call persistence.Close() at some point on clean up
 
-	gelbooru := gelbooru()
+	gelbooru := gelbooru(persistence)
 
 	return &RssServerConfig{
 		baseUrl:     baseUrl,
@@ -73,11 +72,11 @@ func persistence() persist.Persistence {
 	}
 }
 
-func gelbooru() *gelb.Gelbooru {
+func gelbooru(persistence persist.Persistence) *gelb.Gelbooru {
 	apiKey := getString("GELBOORU_API_KEY", "")
 	userId := getString("GELBOORU_USER_ID", "")
 	fetchLimit := getInt("GELBOORU_FETCH_LIMIT", 20)
 	updateIntervalMinutes := getInt("UPDATE_INTERVAL_MINUTES", 10)
 
-	return gelb.NewGelbooru(apiKey, userId, fetchLimit, updateIntervalMinutes)
+	return gelb.NewGelbooru(apiKey, userId, fetchLimit, updateIntervalMinutes, persistence)
 }
