@@ -2,20 +2,20 @@ package persistence
 
 import "time"
 
-type internalPost struct {
-	Id        string // PostId for gelbooru
-	FeedId    string // ArtistId for gelbooru (Foreign key to feed)
+type DatabasePost struct {
+	Id        string
+	FeedId    string // Foreign key to feed
 	CreatedAt time.Time
 	Data      map[string]string
 }
 
-func NewInternalPost(
+func NewDatabasePost(
 	id string,
 	feedId string,
 	createdAt time.Time,
 	data map[string]string,
-) *internalPost {
-	return &internalPost{
+) *DatabasePost {
+	return &DatabasePost{
 		Id:        id,
 		FeedId:    feedId,
 		CreatedAt: createdAt,
@@ -24,7 +24,7 @@ func NewInternalPost(
 }
 
 // TODO: Implement for every source to map data -> the fields
-type Post interface {
+type FeedPost interface {
 	Title() string
 	Link() string
 	Description() string

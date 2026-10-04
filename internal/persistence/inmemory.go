@@ -7,14 +7,14 @@ import "sort"
 type inMemory struct {
 	cacheSize int
 	feeds     map[string]InternalFeed
-	posts     map[string][]internalPost
+	posts     map[string][]DatabasePost
 }
 
 func NewInMemory(cacheSize int) Persistence {
 	return &inMemory{
 		cacheSize: cacheSize,
 		feeds:     make(map[string]InternalFeed),
-		posts:     make(map[string][]internalPost),
+		posts:     make(map[string][]DatabasePost),
 	}
 }
 
@@ -29,7 +29,7 @@ func (inMemory *inMemory) Delete(feed InternalFeed) error {
 	return nil
 }
 
-func (inMemory *inMemory) Persist(post internalPost) error {
+func (inMemory *inMemory) Persist(post DatabasePost) error {
 	posts := inMemory.posts[post.FeedId]
 	sortedPosts := append(posts, post)
 
@@ -56,9 +56,14 @@ func (inMemory *inMemory) Close() {
 	}
 }
 
-func (inMemory *inMemory) GetLatestPosts(feedId string, limit int) ([]internalPost, error) {
+func (inMemory *inMemory) GetFeed(feedId string) (*InternalFeed, error) {
+	feed := inMemory.feeds[feedId]
+	return &feed, nil
+}
+
+func (inMemory *inMemory) GetPosts(feedId string) ([]DatabasePost, error) {
 	// The posts are assumed to already be sorted correctly in Persist
 	posts := inMemory.posts[feedId]
-	lim := max(limit, len(posts))
+	lim := max(inMemory.cacheSize, len(posts))
 	return posts[:lim], nil
 }

@@ -73,9 +73,9 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 		apiKey:     "test-key",
 		userId:     "user-123",
 		fetchLimit: 10,
-		feeds: []GelbooruFeed{
-			&gelbooruFeed{},
-			&gelbooruFeed{},
+		feeds: map[string]GelbooruFeed{
+			"1": &gelbooruFeed{},
+			"2": &gelbooruFeed{},
 		},
 
 		newFeedFetcher: func(
@@ -134,5 +134,51 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 
 	if call.limit != 5 {
 		t.Errorf("SetLimit limit = %d; want 5", call.limit)
+	}
+}
+
+func TestGelbooruNotScheduledWhenNoFeeds(t *testing.T) {
+	ctx := context.Background()
+	rateLimiter := &fakeRateLimiter{}
+
+	var fetcherCalls int
+	var fakeSched fakeScheduler
+
+	g := &gelbooru{
+		apiKey:     "test-key",
+		userId:     "user-123",
+		fetchLimit: 10,
+		feeds:      map[string]GelbooruFeed{},
+
+		newFeedFetcher: func(
+			feed GelbooruFeed,
+			apiKey string,
+			userID string,
+			fetchLimit int,
+			rateLimitKey string,
+		) scheduler.Job {
+			fetcherCalls++
+
+			return &fakeJob{
+				rateLimitKey: rateLimitKey,
+			}
+		},
+
+		newScheduler: func(
+			updateInterval time.Duration,
+			jobs []scheduler.Job,
+			limiter scheduler.RateLimiter,
+		) scheduler.Scheduler {
+			return &fakeSched
+		},
+	}
+
+	err := g.ScheduleFeeds(rateLimiter, ctx)
+	if err != nil {
+		t.Fatalf("ScheduleFeeds() returned an error: %v", err)
+	}
+
+	if fakeSched.started {
+		t.Error("scheduler was started without any feeds")
 	}
 }

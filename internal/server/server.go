@@ -5,7 +5,9 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
+	renderedfeed "nihas101.de/kantan/internal/rendered_feed"
 	"nihas101.de/kantan/internal/scheduler"
 )
 
@@ -31,10 +33,78 @@ func (server *rssServer) Start() {
 
 	// TODO: All the logic goes here for creating the endpoint for all the rss feeds
 	limiter := scheduler.NewRateLimiter()
-	server.rssServerConfig.gelbooru.ScheduleFeeds(limiter, context.Background())
+	// TODO: We should consider using a worker pool here as well in the future
+	go server.rssServerConfig.gelbooru.ScheduleFeeds(limiter, context.Background())
 
 	port := server.rssServerConfig.port
 	baseUrl := server.rssServerConfig.baseUrl
+	mux := http.NewServeMux()
+
+	// TODO: Handler for simple frontend (and also one per source)
+
+	mux.HandleFunc("GET /rss/{source}/{name}", func(w http.ResponseWriter, r *http.Request) {
+		server.rssHandler(w, r)
+	})
+	mux.HandleFunc("GET /atom/{source}/{name}", func(w http.ResponseWriter, r *http.Request) {
+		server.atomHandler(w, r)
+	})
+
 	log.Printf("Listening on http://%s:%d", baseUrl, port)
-	log.Fatal(http.ListenAndServe(":"+strconv.Itoa(port), nil))
+	log.Fatal(http.ListenAndServe(":"+strconv.Itoa(port), mux))
+}
+
+func (server *rssServer) rssHandler(w http.ResponseWriter, r *http.Request) {
+	feed := server.getPosts(w, r)
+	if feed == nil {
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=300") // TODO: Is this correct?
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(feed.Rss()))
+}
+
+func (server *rssServer) atomHandler(w http.ResponseWriter, r *http.Request) {
+	feed := server.getPosts(w, r)
+	if feed == nil {
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/atom+xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=300") // TODO: Is this correct?
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(feed.Atom()))
+}
+
+// TODO: Move to own file / class
+func (server *rssServer) getPosts(w http.ResponseWriter, r *http.Request) renderedfeed.RenderedFeed {
+	source := r.PathValue("source")
+	if source == "" || strings.ContainsAny(source, `/\`) {
+		http.Error(w, "invalid source", http.StatusBadRequest)
+		return nil
+	}
+
+	name := r.PathValue("name")
+	if name == "" || strings.ContainsAny(name, `/\`) {
+		http.Error(w, "invalid feed name", http.StatusBadRequest)
+		return nil
+	}
+
+	feed, feedErr := server.rssServerConfig.persistence.GetFeed(source + ":" + name)
+	if feedErr != nil {
+		http.Error(w, "unknown feed '"+source+":"+name+"'", http.StatusBadRequest)
+		return nil
+	}
+
+	// TODO: source should decide which source we take here instead of hardcoding gelbooru
+	posts, postsErr := server.rssServerConfig.gelbooru.GetPosts(source + ":" + name)
+	if postsErr != nil {
+		http.Error(w, "could not find feed '"+source+":"+name+"'", http.StatusInternalServerError)
+		return nil
+	}
+
+	renderedFeed := renderedfeed.NewRenderedFeed(*feed, posts)
+
+	return renderedFeed
 }

@@ -10,17 +10,18 @@ import (
 	"nihas101.de/kantan/internal/persistence"
 )
 
-const gelbooruFeedType = "gelbooru.com:"
+const gelbooruFeedType = "gelbooru:"
 
 // TODO: Add tests
 type GelbooruFeed interface {
-	fetchGelbooruPosts(apiKey string, userId string, limit int)
+	FetchGelbooruPosts(apiKey string, userId string, limit int)
+	GetGelbooruPosts() ([]persistence.FeedPost, error)
 }
 
 type gelbooruFeed struct {
 	ArtistName  string `json:"ARTIST_NAME,omitempty"`
 	GelbooruTag string `json:"GELBOORU_TAG,omitempty"`
-	IconUrl     string `json:"ICON_URL,omitempty"`
+	IconUrl     string `json:"ICON_URL,omitempty"` // TODO: Needed?
 	FeedTitle   string `json:"FEED_TITLE,omitempty"`
 	MinScore    int    `json:"MIN_SCORE,omitempty"`
 	persistance persistence.Persistence
@@ -53,7 +54,7 @@ func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persiste
 	return &gf, nil
 }
 
-func (feed gelbooruFeed) fetchGelbooruPosts(apiKey string, userId string, limit int) {
+func (feed gelbooruFeed) FetchGelbooruPosts(apiKey string, userId string, limit int) {
 	var tags []string
 	tags = append(tags, feed.GelbooruTag)
 
@@ -85,7 +86,7 @@ func (feed gelbooruFeed) fetchGelbooruPosts(apiKey string, userId string, limit 
 		if parseErr != nil {
 			log.Printf("Failed to parse CreatedAt: %v (%s)", parseErr, gp.CreatedAt)
 		}
-		ip := persistence.NewInternalPost(
+		ip := persistence.NewDatabasePost(
 			strconv.Itoa(gp.Id),
 			feed.feedId(),
 			parsedTime,
@@ -96,4 +97,18 @@ func (feed gelbooruFeed) fetchGelbooruPosts(apiKey string, userId string, limit 
 			log.Printf("Failed to persist post %v: %v", ip.Id, persistErr)
 		}
 	}
+}
+
+func (feed gelbooruFeed) GetGelbooruPosts() ([]persistence.FeedPost, error) {
+	ips, err := feed.persistance.GetPosts(feed.feedId())
+	if err != nil {
+		return nil, err
+	}
+
+	gps := make([]persistence.FeedPost, 0, 200) // TODO: Make this dependent on the cache size
+	for _, ip := range ips {
+		gps = append(gps, NewGelbooruPost(ip))
+	}
+
+	return gps, nil
 }

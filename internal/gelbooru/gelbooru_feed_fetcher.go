@@ -50,7 +50,7 @@ func NewGelbooruFeedFetcher(
 func (g *gelbooruFeedFetcher) Run(ctx context.Context) {
 	// TODO: Propagate the context to the request call
 	log.Printf("Triggered fetch")
-	g.feed.fetchGelbooruPosts(g.apiKey, g.userId, g.fetchLimit)
+	g.feed.FetchGelbooruPosts(g.apiKey, g.userId, g.fetchLimit)
 }
 
 func (g *gelbooruFeedFetcher) RateLimitKey() string {

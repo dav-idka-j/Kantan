@@ -11,15 +11,15 @@ import (
 // TODO: Add tests
 
 type RenderedFeed interface {
-	rss() string
-	atom() string
+	Rss() string
+	Atom() string
 }
 
 type renderedFeed struct {
 	feed *feeds.Feed
 }
 
-func NewRenderedFeed(feed persistence.InternalFeed, posts []persistence.Post) RenderedFeed {
+func NewRenderedFeed(feed persistence.InternalFeed, posts []persistence.FeedPost) RenderedFeed {
 	now := time.Now()
 	f := &feeds.Feed{
 		Title:       feed.Title,
@@ -45,17 +45,19 @@ func NewRenderedFeed(feed persistence.InternalFeed, posts []persistence.Post) Re
 	}
 }
 
-func (rf *renderedFeed) rss() string {
+func (rf *renderedFeed) Rss() string {
 	rss, err := rf.feed.ToRss()
 	if err != nil {
+		// TODO: Don't die here, handle this more gracefully
 		log.Fatal(err)
 	}
 	return rss
 }
 
-func (rf renderedFeed) atom() string {
+func (rf renderedFeed) Atom() string {
 	atom, err := rf.feed.ToAtom()
 	if err != nil {
+		// TODO: Don't die here, handle this more gracefully
 		log.Fatal(err)
 	}
 	return atom

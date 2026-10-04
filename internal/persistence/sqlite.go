@@ -92,14 +92,14 @@ func (sql *sqlite) Delete(feed InternalFeed) error {
 	return nil
 }
 
-func (sql *sqlite) Persist(post internalPost) error {
+func (sql *sqlite) Persist(post DatabasePost) error {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr
 	}
 	defer tx.Rollback() // harmless after Commit()
 
-	log.Printf("Persisting: %v", post)
+	//log.Printf("Persisting: %v", post)
 
 	marshaledData, marshalErr := json.Marshal(post.Data)
 	if marshalErr != nil {
@@ -125,20 +125,47 @@ func (sql *sqlite) Persist(post internalPost) error {
 	return nil
 }
 
-func (sql *sqlite) GetLatestPosts(feedId string, limit int) ([]internalPost, error) {
+func (sql *sqlite) GetFeed(feedId string) (*InternalFeed, error) {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return nil, beginErr
 	}
 	defer tx.Rollback() // harmless after Commit()
 
+	// TODO: Need to actually do something with the result
+	_, execErr := tx.Exec(`
+			SELECT id, feed_id, last_update, is_updating
+			FROM feeds
+			WHERE feed_id = ?
+			LIMIT 1
+		`, feedId,
+	)
+	if execErr != nil {
+		return nil, execErr
+	}
+
+	commitErr := tx.Commit()
+	if commitErr != nil {
+		return nil, commitErr
+	}
+	return nil, nil
+}
+
+func (sql *sqlite) GetPosts(feedId string) ([]DatabasePost, error) {
+	tx, beginErr := sql.db.Begin()
+	if beginErr != nil {
+		return nil, beginErr
+	}
+	defer tx.Rollback() // harmless after Commit()
+
+	// TODO: Need to parse the result into internalPost
 	_, execErr := tx.Exec(`
 			SELECT id, post_id, feed_id, created_at, data
 			FROM posts
 			WHERE feed_id = ?
 			ORDER BY created_at DESC, id DESC
 			LIMIT ?
-		`, feedId, limit,
+		`, feedId, 200, // TODO: Base the limit on the configured cache size
 	)
 	if execErr != nil {
 		return nil, execErr

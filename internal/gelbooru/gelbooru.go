@@ -12,7 +12,7 @@ import (
 )
 
 type Gelbooru interface {
-	parseFeeds(persistence persistence.Persistence) error
+	GetPosts(feedId string) ([]persistence.FeedPost, error)
 	ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error
 }
 
@@ -22,7 +22,7 @@ type gelbooru struct {
 	updateIntervalMinutes int
 	fetchLimit            int // Number of posts to fetch from Gelbooru
 	configLocation        string
-	feeds                 []GelbooruFeed
+	feeds                 map[string]GelbooruFeed
 	// Dependency injection
 	newFeedFetcher FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
@@ -41,6 +41,7 @@ func NewGelbooru(
 		fetchLimit:            fetchLimit,
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/gelbooru/",
+		feeds:                 make(map[string]GelbooruFeed),
 
 		newFeedFetcher: func(
 			feed GelbooruFeed,
@@ -85,6 +86,7 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 		return readDirErr
 	}
 
+	// TODO: Maybe this should just be one file titled gelbooru.json with all this defined inside?
 	for _, entry := range entries {
 		if entry.IsDir() {
 			continue
@@ -96,7 +98,7 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 			continue
 		}
 		log.Printf("Parsed feed: (%s)", entry.Name())
-		g.feeds = append(g.feeds, gelbooruFeed)
+		g.feeds[gelbooruFeed.ArtistName] = gelbooruFeed
 	}
 
 	return nil
@@ -115,6 +117,15 @@ func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 	}
 
 	sched := g.newScheduler(time.Minute, jobs, rateLimiter)
-	sched.Start(ctx)
+	if len(jobs) > 0 {
+		sched.Start(ctx)
+	} else {
+		log.Print("No feeds configured for Gelbooru") // TODO: Use a proper logging framework
+	}
 	return nil
+}
+
+func (g *gelbooru) GetPosts(feedId string) ([]persistence.FeedPost, error) {
+	// TODO: Get posts and return them properly, instead of causing NPEs
+	return nil, nil
 }
