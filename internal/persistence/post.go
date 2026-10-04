@@ -2,7 +2,7 @@ package persistence
 
 import "time"
 
-type InternalPost struct {
+type internalPost struct {
 	Id        string // PostId for gelbooru
 	FeedId    string // ArtistId for gelbooru (Foreign key to feed)
 	CreatedAt time.Time
@@ -14,8 +14,8 @@ func NewInternalPost(
 	feedId string,
 	createdAt time.Time,
 	data map[string]string,
-) *InternalPost {
-	return &InternalPost{
+) *internalPost {
+	return &internalPost{
 		Id:        id,
 		FeedId:    feedId,
 		CreatedAt: createdAt,

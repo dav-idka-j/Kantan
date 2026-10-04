@@ -3,9 +3,27 @@ package gelbooru
 import (
 	"context"
 	"log"
+
+	"nihas101.de/kantan/internal/scheduler"
 )
 
-type GelbooruFeedFetcher struct {
+// TODO: Add tests
+
+// For dependency injection
+type FeedFetcherFactory func(
+	feed GelbooruFeed,
+	apiKey string,
+	userID string,
+	fetchLimit int,
+	rateLimitKey string,
+) scheduler.Job
+
+type GelbooruFeedFetcher interface {
+	Run(ctx context.Context)
+	RateLimitKey() string
+}
+
+type gelbooruFeedFetcher struct {
 	feed         GelbooruFeed
 	apiKey       string
 	userId       string
@@ -19,8 +37,8 @@ func NewGelbooruFeedFetcher(
 	userId string,
 	fetchLimit int,
 	rateLimitKey string,
-) *GelbooruFeedFetcher {
-	return &GelbooruFeedFetcher{
+) GelbooruFeedFetcher {
+	return &gelbooruFeedFetcher{
 		feed:         feed,
 		apiKey:       apiKey,
 		userId:       userId,
@@ -29,12 +47,12 @@ func NewGelbooruFeedFetcher(
 	}
 }
 
-func (g *GelbooruFeedFetcher) Run(ctx context.Context) {
+func (g *gelbooruFeedFetcher) Run(ctx context.Context) {
 	// TODO: Propagate the context to the request call
 	log.Printf("Triggered fetch")
 	g.feed.fetchGelbooruPosts(g.apiKey, g.userId, g.fetchLimit)
 }
 
-func (g *GelbooruFeedFetcher) RateLimitKey() string {
+func (g *gelbooruFeedFetcher) RateLimitKey() string {
 	return g.rateLimitKey
 }

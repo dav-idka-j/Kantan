@@ -2,32 +2,34 @@ package persistence
 
 import "sort"
 
-type InMemory struct {
+// TODO: Add tests
+
+type inMemory struct {
 	cacheSize int
 	feeds     map[string]InternalFeed
-	posts     map[string][]InternalPost
+	posts     map[string][]internalPost
 }
 
-func NewInMemory(cacheSize int) *InMemory {
-	return &InMemory{
+func NewInMemory(cacheSize int) Persistence {
+	return &inMemory{
 		cacheSize: cacheSize,
 		feeds:     make(map[string]InternalFeed),
-		posts:     make(map[string][]InternalPost),
+		posts:     make(map[string][]internalPost),
 	}
 }
 
-func (inMemory *InMemory) Create(feed InternalFeed) error {
+func (inMemory *inMemory) Create(feed InternalFeed) error {
 	inMemory.feeds[feed.Id] = feed
 	return nil
 }
 
-func (inMemory *InMemory) Delete(feed InternalFeed) error {
+func (inMemory *inMemory) Delete(feed InternalFeed) error {
 	delete(inMemory.feeds, feed.Id)
 	delete(inMemory.posts, feed.Id)
 	return nil
 }
 
-func (inMemory *InMemory) Persist(post InternalPost) error {
+func (inMemory *inMemory) Persist(post internalPost) error {
 	posts := inMemory.posts[post.FeedId]
 	sortedPosts := append(posts, post)
 
@@ -45,7 +47,7 @@ func (inMemory *InMemory) Persist(post InternalPost) error {
 	return nil
 }
 
-func (inMemory *InMemory) Close() {
+func (inMemory *inMemory) Close() {
 	for k := range inMemory.posts {
 		delete(inMemory.posts, k)
 	}
@@ -54,11 +56,9 @@ func (inMemory *InMemory) Close() {
 	}
 }
 
-func (inMemory *InMemory) GetLatestPosts(feedId string, limit int) ([]InternalPost, error) {
+func (inMemory *inMemory) GetLatestPosts(feedId string, limit int) ([]internalPost, error) {
 	// The posts are assumed to already be sorted correctly in Persist
 	posts := inMemory.posts[feedId]
 	lim := max(limit, len(posts))
 	return posts[:lim], nil
 }
-
-// TODO: define a default format that can later be translated to rss / atom -> This should be handled separately from the persistance

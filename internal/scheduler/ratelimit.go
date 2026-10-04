@@ -10,20 +10,27 @@ import (
 	"golang.org/x/time/rate"
 )
 
-type RateLimiter struct {
+// TODO: Add tests
+
+type RateLimiter interface {
+	SetLimit(key string, limit int) error
+	Do(ctx context.Context, job Job) error
+}
+
+type rateLimiter struct {
 	mu         sync.Mutex
 	limiters   map[string]*rate.Limiter
 	workerPool pond.Pool
 }
 
-func NewRateLimiter() *RateLimiter {
-	return &RateLimiter{
+func NewRateLimiter() RateLimiter {
+	return &rateLimiter{
 		limiters:   make(map[string]*rate.Limiter),
 		workerPool: pond.NewPool(2), // TODO: Make this configurable
 	}
 }
 
-func (rl *RateLimiter) SetLimit(rateLimitKey string, requestsPerSecond int) error {
+func (rl *rateLimiter) SetLimit(rateLimitKey string, requestsPerSecond int) error {
 	lim, createErr := rl.createLimiter(rateLimitKey, requestsPerSecond)
 	if createErr != nil {
 		return createErr
@@ -33,7 +40,7 @@ func (rl *RateLimiter) SetLimit(rateLimitKey string, requestsPerSecond int) erro
 	return nil
 }
 
-func (rl *RateLimiter) createLimiter(rateLimitKey string, requestsPerSecond int) (*rate.Limiter, error) {
+func (rl *rateLimiter) createLimiter(rateLimitKey string, requestsPerSecond int) (*rate.Limiter, error) {
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
 
@@ -48,14 +55,14 @@ func (rl *RateLimiter) createLimiter(rateLimitKey string, requestsPerSecond int)
 	return limiter, nil
 }
 
-func (rl *RateLimiter) getLimiter(rateLimitKey string) *rate.Limiter {
+func (rl *rateLimiter) getLimiter(rateLimitKey string) *rate.Limiter {
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
 
 	return rl.limiters[rateLimitKey]
 }
 
-func (rl *RateLimiter) Do(ctx context.Context, job Job) error {
+func (rl *rateLimiter) Do(ctx context.Context, job Job) error {
 	rateLimitKey := job.RateLimitKey()
 	limiter := rl.getLimiter(rateLimitKey)
 	if limiter == nil {

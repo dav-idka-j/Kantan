@@ -10,3 +10,8 @@ CGO_ENABLED=1 go run cmd/kantan/main.go
 ```
 
 `CGO_ENABLED=1` is required for the sqlite driver.
+
+Run test via:
+```bash
+go test ./...
+```

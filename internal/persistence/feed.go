@@ -3,7 +3,7 @@ package persistence
 import "time"
 
 type InternalFeed struct {
-	Id         string // feedtype + unique id within the feedtype
+	Id         string // feed prefix + unique id within the feed
 	LastUpdate time.Time
 	IsUpdating bool
 	// TODO: Use interface like for post?

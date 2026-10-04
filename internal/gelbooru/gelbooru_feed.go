@@ -10,7 +10,14 @@ import (
 	"nihas101.de/kantan/internal/persistence"
 )
 
-type GelbooruFeed struct {
+const gelbooruFeedType = "gelbooru.com:"
+
+// TODO: Add tests
+type GelbooruFeed interface {
+	fetchGelbooruPosts(apiKey string, userId string, limit int)
+}
+
+type gelbooruFeed struct {
 	ArtistName  string `json:"ARTIST_NAME,omitempty"`
 	GelbooruTag string `json:"GELBOORU_TAG,omitempty"`
 	IconUrl     string `json:"ICON_URL,omitempty"`
@@ -19,19 +26,17 @@ type GelbooruFeed struct {
 	persistance persistence.Persistence
 }
 
-const gelbooruFeedType = "gelbooru:"
-
-func (feed *GelbooruFeed) feedId() string {
+func (feed *gelbooruFeed) feedId() string {
 	return gelbooruFeedType + feed.ArtistName
 }
 
-func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persistence) (*GelbooruFeed, error) {
+func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persistence) (*gelbooruFeed, error) {
 	data, readFileErr := os.ReadFile(gelbooruFeedPath)
 	if readFileErr != nil {
 		return nil, readFileErr
 	}
 
-	var gf GelbooruFeed
+	var gf gelbooruFeed
 	unmashalErr := json.Unmarshal([]byte(data), &gf)
 	if unmashalErr != nil {
 		return nil, unmashalErr
@@ -48,7 +53,7 @@ func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persiste
 	return &gf, nil
 }
 
-func (feed GelbooruFeed) fetchGelbooruPosts(apiKey string, userId string, limit int) {
+func (feed gelbooruFeed) fetchGelbooruPosts(apiKey string, userId string, limit int) {
 	var tags []string
 	tags = append(tags, feed.GelbooruTag)
 

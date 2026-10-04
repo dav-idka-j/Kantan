@@ -6,22 +6,35 @@ import (
 	"time"
 )
 
-type Scheduler struct {
+// TODO: Add tests
+
+// For dependency injection
+type SchedulerFactory func(
+	updateInterval time.Duration,
+	jobs []Job,
+	rateLimiter RateLimiter,
+) Scheduler
+
+type Scheduler interface {
+	Start(context.Context)
+}
+
+type scheduler struct {
 	updateInterval time.Duration
 	jobs           []Job
-	rateLimiter    *RateLimiter
+	rateLimiter    RateLimiter
 }
 
 // TODO: Use go-cron?
-func NewScheduler(updateInterval time.Duration, jobs []Job, rateLimiter *RateLimiter) *Scheduler {
-	return &Scheduler{
+func NewScheduler(updateInterval time.Duration, jobs []Job, rateLimiter RateLimiter) Scheduler {
+	return &scheduler{
 		updateInterval: updateInterval,
 		jobs:           jobs,
 		rateLimiter:    rateLimiter,
 	}
 }
 
-func (s *Scheduler) runJobs(ctx context.Context) {
+func (s *scheduler) runJobs(ctx context.Context) {
 	for _, job := range s.jobs {
 		if job == nil {
 			log.Printf("scheduler: job is nil, skipping...")
@@ -36,7 +49,7 @@ func (s *Scheduler) runJobs(ctx context.Context) {
 }
 
 // TODO: Instead of having a global timer, maybe we should schedule per feed?
-func (s *Scheduler) Start(ctx context.Context) {
+func (s *scheduler) Start(ctx context.Context) {
 	if s.rateLimiter == nil {
 		panic("scheduler: nil rate limiter")
 	}

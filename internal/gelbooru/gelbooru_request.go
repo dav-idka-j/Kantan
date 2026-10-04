@@ -8,12 +8,18 @@ import (
 	"strings"
 )
 
-type GelbooruRequest struct {
+// TODO: Add tests
+
+type GelbooruRequest interface {
+	execute() (*GelbooruResponse, error)
+}
+
+type gelbooruRequest struct {
 	url string
 }
 
-func NewGelbooruRequest(apiKey string, userId string, limit int, tags []string) *GelbooruRequest {
-	return &GelbooruRequest{
+func NewGelbooruRequest(apiKey string, userId string, limit int, tags []string) GelbooruRequest {
+	return &gelbooruRequest{
 		url: sourceUrl(apiKey, userId, limit, tags),
 	}
 }
@@ -30,7 +36,7 @@ func sourceUrl(apiKey string, userId string, limit int, tags []string) string {
 	return url
 }
 
-func (request GelbooruRequest) execute() (*GelbooruResponse, error) {
+func (request *gelbooruRequest) execute() (*GelbooruResponse, error) {
 	response, httpErr := http.Get(request.url)
 	if httpErr != nil {
 		return nil, httpErr

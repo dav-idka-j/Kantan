@@ -11,11 +11,13 @@ import (
 	persist "nihas101.de/kantan/internal/persistence"
 )
 
+// TODO: Add tests
+
 type RssServerConfig struct {
 	baseUrl     string
 	port        int
 	persistence persist.Persistence
-	gelbooru    *gelb.Gelbooru
+	gelbooru    gelb.Gelbooru
 }
 
 func LoadFromEnvFile() *RssServerConfig {
@@ -72,7 +74,7 @@ func persistence() persist.Persistence {
 	}
 }
 
-func gelbooru(persistence persist.Persistence) *gelb.Gelbooru {
+func gelbooru(persistence persist.Persistence) gelb.Gelbooru {
 	apiKey := getString("GELBOORU_API_KEY", "")
 	userId := getString("GELBOORU_USER_ID", "")
 	fetchLimit := getInt("GELBOORU_FETCH_LIMIT", 20)

@@ -11,13 +11,21 @@ import (
 	"nihas101.de/kantan/internal/scheduler"
 )
 
-type Gelbooru struct {
+type Gelbooru interface {
+	parseFeeds(persistence persistence.Persistence) error
+	ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error
+}
+
+type gelbooru struct {
 	apiKey                string
 	userId                string
 	updateIntervalMinutes int
 	fetchLimit            int // Number of posts to fetch from Gelbooru
 	configLocation        string
 	feeds                 []GelbooruFeed
+	// Dependency injection
+	newFeedFetcher FeedFetcherFactory
+	newScheduler   scheduler.SchedulerFactory
 }
 
 func NewGelbooru(
@@ -26,13 +34,40 @@ func NewGelbooru(
 	fetchLimit int,
 	updateIntervalMinutes int,
 	persistence persistence.Persistence,
-) *Gelbooru {
-	gelbooru := &Gelbooru{
+) Gelbooru {
+	gelbooru := &gelbooru{
 		apiKey:                apiKey,
 		userId:                userId,
 		fetchLimit:            fetchLimit,
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/gelbooru/",
+
+		newFeedFetcher: func(
+			feed GelbooruFeed,
+			apiKey string,
+			userID string,
+			fetchLimit int,
+			rateLimitKey string,
+		) scheduler.Job {
+			return NewGelbooruFeedFetcher(
+				feed,
+				apiKey,
+				userID,
+				fetchLimit,
+				rateLimitKey,
+			)
+		},
+		newScheduler: func(
+			updateInterval time.Duration,
+			jobs []scheduler.Job,
+			rateLimiter scheduler.RateLimiter,
+		) scheduler.Scheduler {
+			return scheduler.NewScheduler(
+				updateInterval,
+				jobs,
+				rateLimiter,
+			)
+		},
 	}
 
 	feedsErr := gelbooru.parseFeeds(persistence)
@@ -43,7 +78,7 @@ func NewGelbooru(
 	return gelbooru
 }
 
-func (g *Gelbooru) parseFeeds(persistence persistence.Persistence) error {
+func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 	configLocation := g.configLocation
 	entries, readDirErr := os.ReadDir(configLocation)
 	if readDirErr != nil {
@@ -61,32 +96,25 @@ func (g *Gelbooru) parseFeeds(persistence persistence.Persistence) error {
 			continue
 		}
 		log.Printf("Parsed feed: (%s)", entry.Name())
-		g.feeds = append(g.feeds, *gelbooruFeed)
+		g.feeds = append(g.feeds, gelbooruFeed)
 	}
 
 	return nil
 }
 
-func (g *Gelbooru) ScheduleFeeds(rateLimiter *scheduler.RateLimiter, ctx context.Context) error {
-	// TODO: Run all the updates
-
-	rateLimitKey := "gelbooru.com"
+func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error {
 	jobs := make([]scheduler.Job, 0, len(g.feeds))
-	limitErr := rateLimiter.SetLimit(rateLimitKey, 5) // TODO: Check if this is the correct limit
+	limitErr := rateLimiter.SetLimit(gelbooruFeedType, 5) // TODO: Check if this is the correct limit
 	if limitErr != nil {
 		return limitErr
 	}
 
 	for _, feed := range g.feeds {
-		feedFetcher := NewGelbooruFeedFetcher(feed, g.apiKey, g.userId, g.fetchLimit, rateLimitKey)
+		feedFetcher := g.newFeedFetcher(feed, g.apiKey, g.userId, g.fetchLimit, gelbooruFeedType)
 		jobs = append(jobs, feedFetcher)
 	}
 
-	sched := scheduler.NewScheduler(time.Minute*10, jobs, rateLimiter)
+	sched := g.newScheduler(time.Minute, jobs, rateLimiter)
 	sched.Start(ctx)
-
-	//for _, feed := range gelbooru.feeds {
-	//	feed.fetchGelbooruPosts(gelbooru.apiKey, gelbooru.userId, gelbooru.fetchLimit)
-	//}
 	return nil
 }

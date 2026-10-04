@@ -12,19 +12,18 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
+// TODO: Add tests
+
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-type Sqlite struct {
+type sqlite struct {
 	db          *sql.DB
 	databaseUrl string
 	cacheSize   int
 }
 
-// TODO: PRAGMA foreign_keys = ON;
-// Also include clean up etc as well
-
-func NewSqlite(dataBaseUrl string, cacheSize int) *Sqlite {
+func NewSqlite(dataBaseUrl string, cacheSize int) Persistence {
 	dataBaseFilePath := strings.TrimPrefix(dataBaseUrl, "sqlite://")
 	db, err := sql.Open("sqlite3", dataBaseFilePath)
 	if err != nil {
@@ -39,7 +38,7 @@ func NewSqlite(dataBaseUrl string, cacheSize int) *Sqlite {
 		log.Fatal(err)
 	}
 
-	sqlite := &Sqlite{
+	sqlite := &sqlite{
 		db:          db,
 		databaseUrl: dataBaseUrl,
 		cacheSize:   cacheSize,
@@ -47,7 +46,7 @@ func NewSqlite(dataBaseUrl string, cacheSize int) *Sqlite {
 	return sqlite
 }
 
-func (sql *Sqlite) Create(feed InternalFeed) error {
+func (sql *sqlite) Create(feed InternalFeed) error {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr
@@ -73,7 +72,7 @@ func (sql *Sqlite) Create(feed InternalFeed) error {
 	return nil
 }
 
-func (sql *Sqlite) Delete(feed InternalFeed) error {
+func (sql *sqlite) Delete(feed InternalFeed) error {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr
@@ -93,7 +92,7 @@ func (sql *Sqlite) Delete(feed InternalFeed) error {
 	return nil
 }
 
-func (sql *Sqlite) Persist(post InternalPost) error {
+func (sql *sqlite) Persist(post internalPost) error {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr
@@ -126,7 +125,7 @@ func (sql *Sqlite) Persist(post InternalPost) error {
 	return nil
 }
 
-func (sql *Sqlite) GetLatestPosts(feedId string, limit int) ([]InternalPost, error) {
+func (sql *sqlite) GetLatestPosts(feedId string, limit int) ([]internalPost, error) {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return nil, beginErr
@@ -152,6 +151,6 @@ func (sql *Sqlite) GetLatestPosts(feedId string, limit int) ([]InternalPost, err
 	return nil, nil
 }
 
-func (sql *Sqlite) Close() {
+func (sql *sqlite) Close() {
 	sql.db.Close()
 }
