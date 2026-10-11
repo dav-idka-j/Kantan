@@ -28,6 +28,7 @@ type FeedPost interface {
 	Title() string
 	Link() string
 	Description() string
+	Content() string
 	AuthorName() string
 	AuthorEmail() string
 	Created() time.Time

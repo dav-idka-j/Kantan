@@ -128,8 +128,8 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 
 	call := rateLimiter.setLimitCalls[0]
 
-	if call.key != gelbooruFeedType {
-		t.Errorf("SetLimit key = %q; want %q", call.key, gelbooruFeedType)
+	if call.key != GELBOORU_FEED_TYPE {
+		t.Errorf("SetLimit key = %q; want %q", call.key, GELBOORU_FEED_TYPE)
 	}
 
 	if call.limit != 5 {

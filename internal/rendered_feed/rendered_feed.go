@@ -27,10 +27,17 @@ func NewRenderedFeed(feed persistence.InternalFeed, posts []persistence.FeedPost
 		Description: feed.Description,                                              // TODO
 		Author:      &feeds.Author{Name: feed.AuthorName, Email: feed.AuthorEmail}, // TODO
 		Created:     now,                                                           // TODO? What are the semantics of this field
+		Image: &feeds.Image{
+			Url:   feed.ImageUrl,
+			Title: feed.Title + " Logo",
+			Link:  feed.Link,
+		},
 	}
 
 	for _, post := range posts {
 		item := &feeds.Item{
+			// TODO: Id
+			Content:     post.Content(),
 			Title:       post.Title(),
 			Link:        &feeds.Link{Href: post.Link()},
 			Description: post.Description(),

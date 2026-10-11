@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/joho/godotenv"
+	"nihas101.de/kantan/internal/feed"
 	gelb "nihas101.de/kantan/internal/gelbooru"
 	persist "nihas101.de/kantan/internal/persistence"
 )
@@ -17,7 +18,7 @@ type RssServerConfig struct {
 	baseUrl     string
 	port        int
 	persistence persist.Persistence
-	gelbooru    gelb.Gelbooru
+	Registry    feed.Registry
 }
 
 func LoadFromEnvFile() *RssServerConfig {
@@ -30,14 +31,16 @@ func LoadFromEnvFile() *RssServerConfig {
 	port := getInt("PORT", 24454)
 
 	persistence := persistence() // TODO: Call persistence.Close() at some point on clean up
+	registry := feed.NewRegistry()
 
 	gelbooru := gelbooru(persistence)
+	registry.AddSource(gelbooru)
 
 	return &RssServerConfig{
 		baseUrl:     baseUrl,
 		port:        port,
 		persistence: persistence,
-		gelbooru:    gelbooru,
+		Registry:    *registry,
 	}
 
 }
@@ -74,7 +77,7 @@ func persistence() persist.Persistence {
 	}
 }
 
-func gelbooru(persistence persist.Persistence) gelb.Gelbooru {
+func gelbooru(persistence persist.Persistence) feed.FeedSource {
 	apiKey := getString("GELBOORU_API_KEY", "")
 	userId := getString("GELBOORU_USER_ID", "")
 	fetchLimit := getInt("GELBOORU_FETCH_LIMIT", 20)

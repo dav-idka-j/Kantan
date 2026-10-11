@@ -10,7 +10,7 @@ import (
 	"nihas101.de/kantan/internal/persistence"
 )
 
-const gelbooruFeedType = "gelbooru:"
+const GELBOORU_FEED_TYPE = "gelbooru:"
 
 // TODO: Add tests
 type GelbooruFeed interface {
@@ -20,14 +20,13 @@ type GelbooruFeed interface {
 type gelbooruFeed struct {
 	ArtistName  string `json:"ARTIST_NAME,omitempty"`
 	GelbooruTag string `json:"GELBOORU_TAG,omitempty"`
-	IconUrl     string `json:"ICON_URL,omitempty"` // TODO: Needed?
 	FeedTitle   string `json:"FEED_TITLE,omitempty"`
 	MinScore    int    `json:"MIN_SCORE,omitempty"`
 	persistance persistence.Persistence
 }
 
 func (feed *gelbooruFeed) feedId() string {
-	return gelbooruFeedType + feed.ArtistName
+	return GELBOORU_FEED_TYPE + feed.ArtistName
 }
 
 func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persistence) (*gelbooruFeed, error) {

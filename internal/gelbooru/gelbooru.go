@@ -7,14 +7,10 @@ import (
 	"path/filepath"
 	"time"
 
+	"nihas101.de/kantan/internal/feed"
 	"nihas101.de/kantan/internal/persistence"
 	"nihas101.de/kantan/internal/scheduler"
 )
-
-type Gelbooru interface {
-	GetPosts(feedId string) ([]persistence.FeedPost, error)
-	ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error
-}
 
 type gelbooru struct {
 	apiKey                string
@@ -35,7 +31,7 @@ func NewGelbooru(
 	fetchLimit int,
 	updateIntervalMinutes int,
 	persistence persistence.Persistence,
-) Gelbooru {
+) feed.FeedSource {
 	gelbooru := &gelbooru{
 		apiKey:                apiKey,
 		userId:                userId,
@@ -81,6 +77,10 @@ func NewGelbooru(
 	return gelbooru
 }
 
+func (g *gelbooru) SourceKey() string {
+	return "gelbooru"
+}
+
 func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 	configLocation := g.configLocation
 	entries, readDirErr := os.ReadDir(configLocation)
@@ -100,7 +100,7 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 			continue
 		}
 		log.Printf("Parsed feed: (%s)", entry.Name())
-		g.feeds[gelbooruFeed.ArtistName] = gelbooruFeed
+		g.feeds[gelbooruFeed.GelbooruTag] = gelbooruFeed
 	}
 
 	return nil
@@ -108,13 +108,13 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 
 func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error {
 	jobs := make([]scheduler.Job, 0, len(g.feeds))
-	limitErr := rateLimiter.SetLimit(gelbooruFeedType, 5) // TODO: Check if this is the correct limit
+	limitErr := rateLimiter.SetLimit(GELBOORU_FEED_TYPE, 5) // TODO: Check if this is the correct limit
 	if limitErr != nil {
 		return limitErr
 	}
 
 	for _, feed := range g.feeds {
-		feedFetcher := g.newFeedFetcher(feed, g.apiKey, g.userId, g.fetchLimit, gelbooruFeedType)
+		feedFetcher := g.newFeedFetcher(feed, g.apiKey, g.userId, g.fetchLimit, GELBOORU_FEED_TYPE)
 		jobs = append(jobs, feedFetcher)
 	}
 
@@ -125,6 +125,16 @@ func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 		log.Print("No feeds configured for Gelbooru") // TODO: Use a proper logging framework
 	}
 	return nil
+}
+
+func (g *gelbooru) GetFeed(feedId string) (*persistence.InternalFeed, error) {
+	feed, getErr := g.persistance.GetFeed(feedId)
+	if getErr != nil {
+		return nil, getErr
+	}
+	feed.ImageUrl = "https://gelbooru.com/favicon.png"
+
+	return feed, nil
 }
 
 func (g *gelbooru) GetPosts(feedId string) ([]persistence.FeedPost, error) {

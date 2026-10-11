@@ -10,6 +10,7 @@ type GelbooruPost struct {
 	title       string
 	link        string
 	description string
+	content     string
 	authorName  string
 	authorEmail string
 	created     time.Time
@@ -24,10 +25,18 @@ func title(post persistence.DatabasePost) string {
 }
 
 func NewGelbooruPost(post persistence.DatabasePost) persistence.FeedPost {
+	var content string
+	if post.Data[SAMPLE_URL] != "" {
+		content = "<img src=\"" + post.Data[SAMPLE_URL] + "\" alt=\"post.Id\">"
+	} else {
+		content = ""
+	}
+
 	return &GelbooruPost{
 		title:       title(post),
 		link:        "https://gelbooru.com/index.php?page=post&s=view&id=" + post.Id,
 		description: post.Data[TAGS],
+		content:     content,
 		authorName:  post.Data[CREATOR_NAME] + " (" + post.Data[CREATOR_ID] + ")",
 		authorEmail: "",
 		created:     post.CreatedAt,
@@ -44,6 +53,10 @@ func (gp *GelbooruPost) Link() string {
 
 func (gp *GelbooruPost) Description() string {
 	return gp.description
+}
+
+func (gp *GelbooruPost) Content() string {
+	return gp.content
 }
 
 func (gp *GelbooruPost) AuthorName() string {

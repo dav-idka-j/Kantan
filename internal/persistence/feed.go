@@ -1,6 +1,8 @@
 package persistence
 
-import "time"
+import (
+	"time"
+)
 
 type InternalFeed struct {
 	Id         string // feed prefix + unique id within the feed
@@ -13,9 +15,14 @@ type InternalFeed struct {
 	AuthorName  string
 	AuthorEmail string
 	Created     time.Time
+	ImageUrl    string // TODO: Currently always patched afterwards by the feed source
 }
 
-func NewInternalFeed(Id string, Title string, LastUpdate time.Time) *InternalFeed {
+func NewInternalFeed(
+	Id string,
+	Title string,
+	LastUpdate time.Time,
+) *InternalFeed {
 	return &InternalFeed{
 		Id:         Id,
 		Title:      Title,

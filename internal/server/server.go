@@ -33,8 +33,11 @@ func (server *rssServer) Start() {
 
 	// TODO: All the logic goes here for creating the endpoint for all the rss feeds
 	limiter := scheduler.NewRateLimiter()
-	// TODO: We should consider using a worker pool here as well in the future
-	go server.rssServerConfig.gelbooru.ScheduleFeeds(limiter, context.Background())
+
+	for _, source := range server.rssServerConfig.Registry.Sources() {
+		// TODO: We should consider using a worker pool here as well in the future
+		go source.ScheduleFeeds(limiter, context.Background())
+	}
 
 	port := server.rssServerConfig.port
 	baseUrl := server.rssServerConfig.baseUrl
@@ -91,14 +94,20 @@ func (server *rssServer) getPosts(w http.ResponseWriter, r *http.Request) render
 		return nil
 	}
 
-	feed, feedErr := server.rssServerConfig.persistence.GetFeed(source + ":" + name)
+	feedSource := server.rssServerConfig.Registry.GetSource(source)
+	if feedSource == nil {
+		http.Error(w, "unknown feed '"+source+":"+name+"'", http.StatusBadRequest)
+		return nil
+	}
+
+	feed, feedErr := feedSource.GetFeed(source + ":" + name)
 	if feedErr != nil {
 		http.Error(w, "unknown feed '"+source+":"+name+"'", http.StatusBadRequest)
 		return nil
 	}
 
 	// TODO: source should decide which source we take here instead of hardcoding gelbooru
-	posts, postsErr := server.rssServerConfig.gelbooru.GetPosts(source + ":" + name)
+	posts, postsErr := feedSource.GetPosts(source + ":" + name)
 	if postsErr != nil {
 		http.Error(w, "could not find feed '"+source+":"+name+"'", http.StatusInternalServerError)
 		return nil

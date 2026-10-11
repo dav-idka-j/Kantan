@@ -56,6 +56,7 @@ func (sql *sqlite) Create(feed InternalFeed) error {
 
 	log.Printf("Creating Feed %s, %v, %v", feed.Id, time.Now(), false)
 
+	// TODO: On conflict update instead
 	_, execErr := tx.Exec(`
 		INSERT INTO feeds (feed_id, last_update, is_updating)
 		VALUES (?, ?, ?)
@@ -99,8 +100,6 @@ func (sql *sqlite) Persist(post DatabasePost) error {
 		return beginErr
 	}
 	defer tx.Rollback() // harmless after Commit()
-
-	//log.Printf("Persisting: %v", post)
 
 	marshaledData, marshalErr := json.Marshal(post.Data)
 	if marshalErr != nil {
@@ -154,6 +153,8 @@ func (sql *sqlite) GetFeed(feedId string) (*InternalFeed, error) {
 		if scanErr != nil {
 			log.Printf("Failed to parse a row in DB for feed %v", feedId)
 		}
+		// TODO: We need to rename this to DbFeed and translate into a general feed, so we can enrich it with the name etc
+		// TODO: This currently sets the scannedFeedId as title, which is wrong
 		feed = NewInternalFeed(scannedId, scannedFeedId, scannedLastUpdate)
 	} else {
 		return nil, errors.New("No feed matched feed_id " + feedId)
