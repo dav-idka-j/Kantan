@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"embed"
 	"encoding/json"
+	"errors"
 	"log"
 	"strings"
 	"time"
@@ -132,23 +133,37 @@ func (sql *sqlite) GetFeed(feedId string) (*InternalFeed, error) {
 	}
 	defer tx.Rollback() // harmless after Commit()
 
-	// TODO: Need to actually do something with the result
-	_, execErr := tx.Exec(`
+	rows, queryErr := tx.Query(`
 			SELECT id, feed_id, last_update, is_updating
 			FROM feeds
 			WHERE feed_id = ?
 			LIMIT 1
 		`, feedId,
 	)
-	if execErr != nil {
-		return nil, execErr
+	if queryErr != nil {
+		return nil, queryErr
+	}
+	defer rows.Close()
+	var feed *InternalFeed
+	if rows.Next() {
+		var scannedId string
+		var scannedFeedId string
+		var scannedLastUpdate time.Time
+		var scannedIsUpdating bool
+		scanErr := rows.Scan(&scannedId, &scannedFeedId, &scannedLastUpdate, &scannedIsUpdating)
+		if scanErr != nil {
+			log.Printf("Failed to parse a row in DB for feed %v", feedId)
+		}
+		feed = NewInternalFeed(scannedId, scannedFeedId, scannedLastUpdate)
+	} else {
+		return nil, errors.New("No feed matched feed_id " + feedId)
 	}
 
 	commitErr := tx.Commit()
 	if commitErr != nil {
 		return nil, commitErr
 	}
-	return nil, nil
+	return feed, nil
 }
 
 func (sql *sqlite) GetPosts(feedId string) ([]DatabasePost, error) {
@@ -158,24 +173,51 @@ func (sql *sqlite) GetPosts(feedId string) ([]DatabasePost, error) {
 	}
 	defer tx.Rollback() // harmless after Commit()
 
-	// TODO: Need to parse the result into internalPost
-	_, execErr := tx.Exec(`
+	limit := 200 // TODO: Base the limit on the configured cache size
+	rows, queryErr := tx.Query(`
 			SELECT id, post_id, feed_id, created_at, data
 			FROM posts
 			WHERE feed_id = ?
 			ORDER BY created_at DESC, id DESC
 			LIMIT ?
-		`, feedId, 200, // TODO: Base the limit on the configured cache size
+		`, feedId, limit,
 	)
-	if execErr != nil {
-		return nil, execErr
+	if queryErr != nil {
+		return nil, queryErr
+	}
+	defer rows.Close()
+	posts := make([]DatabasePost, limit)
+	for rows.Next() {
+		itErr := rows.Err()
+		if itErr != nil {
+			log.Printf("Encountered an error when iterating of SQL rows for feed %v: %v", feedId, itErr)
+			return posts, itErr
+		}
+		var scannedId string
+		var scannedPostId string
+		var scannedFeedId string
+		var scannedCreatedAt time.Time
+		var scannedData []byte
+		scanErr := rows.Scan(&scannedId, &scannedPostId, &scannedFeedId, &scannedCreatedAt, &scannedData)
+		if scanErr != nil {
+			log.Printf("Failed to parse a row in DB for feed %v: %v", feedId, scanErr)
+			continue
+		}
+		unmarshalledPostData := make(map[string]string)
+		unmarshalErr := json.Unmarshal(scannedData, &unmarshalledPostData)
+		if unmarshalErr != nil {
+			log.Printf("Failed to unmarshal data of post %v, skipping...", scannedId)
+			continue
+		}
+		post := NewDatabasePost(scannedPostId, scannedFeedId, scannedCreatedAt, unmarshalledPostData)
+		posts = append(posts, *post)
 	}
 
 	commitErr := tx.Commit()
 	if commitErr != nil {
 		return nil, commitErr
 	}
-	return nil, nil
+	return posts, nil
 }
 
 func (sql *sqlite) Close() {

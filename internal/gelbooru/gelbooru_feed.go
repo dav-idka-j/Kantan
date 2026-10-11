@@ -15,7 +15,6 @@ const gelbooruFeedType = "gelbooru:"
 // TODO: Add tests
 type GelbooruFeed interface {
 	FetchGelbooruPosts(apiKey string, userId string, limit int)
-	GetGelbooruPosts() ([]persistence.FeedPost, error)
 }
 
 type gelbooruFeed struct {
@@ -54,6 +53,12 @@ func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persiste
 	return &gf, nil
 }
 
+var TITLE string = "Title"
+var SAMPLE_URL string = "SampleUrl"
+var TAGS string = "Tags"
+var CREATOR_NAME string = "Creator"
+var CREATOR_ID string = "CreatorId"
+
 func (feed gelbooruFeed) FetchGelbooruPosts(apiKey string, userId string, limit int) {
 	var tags []string
 	tags = append(tags, feed.GelbooruTag)
@@ -77,9 +82,11 @@ func (feed gelbooruFeed) FetchGelbooruPosts(apiKey string, userId string, limit 
 
 	for _, gp := range response.Post {
 		data := make(map[string]string)
-		data["Title"] = gp.Title
-		data["SampleUrl"] = gp.SampleUrl
-		data["Tags"] = gp.Tags
+		data[TITLE] = gp.Title
+		data[SAMPLE_URL] = gp.SampleUrl
+		data[TAGS] = gp.Tags
+		data[CREATOR_NAME] = feed.ArtistName
+		data[CREATOR_ID] = strconv.Itoa(gp.CreatorId)
 		// TODO: Add/Remove data as it makes sense
 
 		parsedTime, parseErr := time.Parse(time.RubyDate, gp.CreatedAt)
@@ -97,18 +104,4 @@ func (feed gelbooruFeed) FetchGelbooruPosts(apiKey string, userId string, limit 
 			log.Printf("Failed to persist post %v: %v", ip.Id, persistErr)
 		}
 	}
-}
-
-func (feed gelbooruFeed) GetGelbooruPosts() ([]persistence.FeedPost, error) {
-	ips, err := feed.persistance.GetPosts(feed.feedId())
-	if err != nil {
-		return nil, err
-	}
-
-	gps := make([]persistence.FeedPost, 0, 200) // TODO: Make this dependent on the cache size
-	for _, ip := range ips {
-		gps = append(gps, NewGelbooruPost(ip))
-	}
-
-	return gps, nil
 }

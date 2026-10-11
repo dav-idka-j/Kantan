@@ -23,6 +23,7 @@ type gelbooru struct {
 	fetchLimit            int // Number of posts to fetch from Gelbooru
 	configLocation        string
 	feeds                 map[string]GelbooruFeed
+	persistance           persistence.Persistence
 	// Dependency injection
 	newFeedFetcher FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
@@ -42,6 +43,7 @@ func NewGelbooru(
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/gelbooru/",
 		feeds:                 make(map[string]GelbooruFeed),
+		persistance:           persistence,
 
 		newFeedFetcher: func(
 			feed GelbooruFeed,
@@ -126,6 +128,15 @@ func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 }
 
 func (g *gelbooru) GetPosts(feedId string) ([]persistence.FeedPost, error) {
-	// TODO: Get posts and return them properly, instead of causing NPEs
-	return nil, nil
+	posts, getErr := g.persistance.GetPosts(feedId)
+	if getErr != nil {
+		return nil, getErr
+	}
+
+	feedPosts := make([]persistence.FeedPost, 0, len(posts))
+	for _, post := range posts {
+		gelbooruPost := NewGelbooruPost(post)
+		feedPosts = append(feedPosts, gelbooruPost)
+	}
+	return feedPosts, nil
 }

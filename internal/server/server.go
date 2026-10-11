@@ -77,7 +77,7 @@ func (server *rssServer) atomHandler(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(feed.Atom()))
 }
 
-// TODO: Move to own file / class
+// TODO: Move to own file
 func (server *rssServer) getPosts(w http.ResponseWriter, r *http.Request) renderedfeed.RenderedFeed {
 	source := r.PathValue("source")
 	if source == "" || strings.ContainsAny(source, `/\`) {
