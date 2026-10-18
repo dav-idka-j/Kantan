@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"nihas101.de/kantan/internal/common"
 	"nihas101.de/kantan/internal/scheduler"
 )
 
@@ -73,13 +74,13 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 		apiKey:     "test-key",
 		userId:     "user-123",
 		fetchLimit: 10,
-		feeds: map[string]GelbooruFeed{
+		feeds: map[string]common.GeneralFeed{
 			"1": &gelbooruFeed{},
 			"2": &gelbooruFeed{},
 		},
 
 		newFeedFetcher: func(
-			feed GelbooruFeed,
+			feed common.GeneralFeed,
 			apiKey string,
 			userID string,
 			fetchLimit int,
@@ -148,10 +149,10 @@ func TestGelbooruNotScheduledWhenNoFeeds(t *testing.T) {
 		apiKey:     "test-key",
 		userId:     "user-123",
 		fetchLimit: 10,
-		feeds:      map[string]GelbooruFeed{},
+		feeds:      map[string]common.GeneralFeed{},
 
 		newFeedFetcher: func(
-			feed GelbooruFeed,
+			feed common.GeneralFeed,
 			apiKey string,
 			userID string,
 			fetchLimit int,

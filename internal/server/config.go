@@ -7,9 +7,10 @@ import (
 	"strings"
 
 	"github.com/joho/godotenv"
-	"nihas101.de/kantan/internal/feed"
+	"nihas101.de/kantan/internal/common"
 	gelb "nihas101.de/kantan/internal/gelbooru"
 	persist "nihas101.de/kantan/internal/persistence"
+	r34 "nihas101.de/kantan/internal/rule34"
 )
 
 // TODO: Add tests
@@ -18,7 +19,7 @@ type RssServerConfig struct {
 	baseUrl     string
 	port        int
 	persistence persist.Persistence
-	Registry    feed.Registry
+	Registry    common.Registry
 }
 
 func LoadFromEnvFile() *RssServerConfig {
@@ -31,10 +32,12 @@ func LoadFromEnvFile() *RssServerConfig {
 	port := getInt("PORT", 24454)
 
 	persistence := persistence() // TODO: Call persistence.Close() at some point on clean up
-	registry := feed.NewRegistry()
+	registry := common.NewRegistry()
 
 	gelbooru := gelbooru(persistence)
 	registry.AddSource(gelbooru)
+	rule34 := rule34(persistence)
+	registry.AddSource(rule34)
 
 	return &RssServerConfig{
 		baseUrl:     baseUrl,
@@ -77,11 +80,20 @@ func persistence() persist.Persistence {
 	}
 }
 
-func gelbooru(persistence persist.Persistence) feed.FeedSource {
+func gelbooru(persistence persist.Persistence) common.FeedSource {
 	apiKey := getString("GELBOORU_API_KEY", "")
 	userId := getString("GELBOORU_USER_ID", "")
 	fetchLimit := getInt("GELBOORU_FETCH_LIMIT", 20)
 	updateIntervalMinutes := getInt("UPDATE_INTERVAL_MINUTES", 10)
 
 	return gelb.NewGelbooru(apiKey, userId, fetchLimit, updateIntervalMinutes, persistence)
+}
+
+func rule34(persistence persist.Persistence) common.FeedSource {
+	apiKey := getString("RULE34_API_KEY", "")
+	userId := getString("RULE34_USER_ID", "")
+	fetchLimit := getInt("RULE34_FETCH_LIMIT", 20)
+	updateIntervalMinutes := getInt("UPDATE_INTERVAL_MINUTES", 10)
+
+	return r34.NewRule34(apiKey, userId, fetchLimit, updateIntervalMinutes, persistence)
 }

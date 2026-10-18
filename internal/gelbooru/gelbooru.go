@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"nihas101.de/kantan/internal/feed"
+	"nihas101.de/kantan/internal/common"
 	"nihas101.de/kantan/internal/persistence"
 	"nihas101.de/kantan/internal/scheduler"
 )
@@ -18,10 +18,10 @@ type gelbooru struct {
 	updateIntervalMinutes int
 	fetchLimit            int // Number of posts to fetch from Gelbooru
 	configLocation        string
-	feeds                 map[string]GelbooruFeed
+	feeds                 map[string]common.GeneralFeed
 	persistance           persistence.Persistence
 	// Dependency injection
-	newFeedFetcher FeedFetcherFactory
+	newFeedFetcher common.FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
 }
 
@@ -31,18 +31,18 @@ func NewGelbooru(
 	fetchLimit int,
 	updateIntervalMinutes int,
 	persistence persistence.Persistence,
-) feed.FeedSource {
+) common.FeedSource {
 	gelbooru := &gelbooru{
 		apiKey:                apiKey,
 		userId:                userId,
 		fetchLimit:            fetchLimit,
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/gelbooru/",
-		feeds:                 make(map[string]GelbooruFeed),
+		feeds:                 make(map[string]common.GeneralFeed),
 		persistance:           persistence,
 
 		newFeedFetcher: func(
-			feed GelbooruFeed,
+			feed common.GeneralFeed,
 			apiKey string,
 			userID string,
 			fetchLimit int,

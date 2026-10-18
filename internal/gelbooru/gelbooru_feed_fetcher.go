@@ -4,27 +4,19 @@ import (
 	"context"
 	"log"
 
-	"nihas101.de/kantan/internal/scheduler"
+	"nihas101.de/kantan/internal/common"
 )
 
 // TODO: Add tests
 
-// For dependency injection
-type FeedFetcherFactory func(
-	feed GelbooruFeed,
-	apiKey string,
-	userID string,
-	fetchLimit int,
-	rateLimitKey string,
-) scheduler.Job
-
+// TODO: Extract to commons
 type GelbooruFeedFetcher interface {
 	Run(ctx context.Context)
 	RateLimitKey() string
 }
 
 type gelbooruFeedFetcher struct {
-	feed         GelbooruFeed
+	feed         common.GeneralFeed
 	apiKey       string
 	userId       string
 	fetchLimit   int
@@ -32,7 +24,7 @@ type gelbooruFeedFetcher struct {
 }
 
 func NewGelbooruFeedFetcher(
-	feed GelbooruFeed,
+	feed common.GeneralFeed,
 	apiKey string,
 	userId string,
 	fetchLimit int,
@@ -50,7 +42,7 @@ func NewGelbooruFeedFetcher(
 func (g *gelbooruFeedFetcher) Run(ctx context.Context) {
 	// TODO: Propagate the context to the request call
 	log.Printf("Triggered fetch")
-	g.feed.FetchGelbooruPosts(g.apiKey, g.userId, g.fetchLimit)
+	g.feed.FetchPosts(g.apiKey, g.userId, g.fetchLimit)
 }
 
 func (g *gelbooruFeedFetcher) RateLimitKey() string {

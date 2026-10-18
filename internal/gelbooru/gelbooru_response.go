@@ -14,7 +14,7 @@ type Post struct {
 	Score         int    `json:"score,omitempty"`          // 56
 	Width         int    `json:"width,omitempty"`          // 1920
 	Height        int    `json:"height,omitempty"`         // 1080
-	Md5           string `json:"md5,omitempty"`            // 53eb169261cc6faff64f3e2c888cd9bd
+	Hash          string `json:"md5,omitempty"`            // 53eb169261cc6faff64f3e2c888cd9bd
 	Rating        string `json:"rating,omitempty"`         // explicit
 	Source        string `json:"source,omitempty"`         // CLUB-641
 	Change        int    `json:"change,omitempty"`         // 1773613057

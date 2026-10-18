@@ -110,8 +110,7 @@ func (sql *sqlite) Persist(post DatabasePost) error {
 		INSERT INTO posts (post_id, feed_id, created_at, data)
 		VALUES (?, ?, ?, ?)
 		ON CONFLICT(post_id, feed_id) DO UPDATE SET
-			created_at = excluded.created_at,
-			data       = excluded.data;
+			data = excluded.data;
 		`, post.Id, post.FeedId, post.CreatedAt, marshaledData,
 	)
 	if execErr != nil {

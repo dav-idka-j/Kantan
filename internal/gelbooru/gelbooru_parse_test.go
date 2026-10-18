@@ -81,7 +81,7 @@ func TestParseResponse(t *testing.T) {
 		{"Score", post.Score, 56},
 		{"Width", post.Width, 1920},
 		{"Height", post.Height, 1080},
-		{"MD5", post.Md5, "53eb169261cc6faff64f3e2c888cd9bd"},
+		{"MD5", post.Hash, "53eb169261cc6faff64f3e2c888cd9bd"},
 		{"Rating", post.Rating, "explicit"},
 		{"Source", post.Source, "CLUB-641"},
 		{"Owner", post.Owner, "achtung"},

@@ -21,6 +21,7 @@ type rssServer struct {
 	rssServerConfig *RssServerConfig
 }
 
+// TODO: Implement clean up for stale feeds
 // TODO: add watchdog and update if changes occurr?
 func NewServer(config *RssServerConfig) RssServer {
 	return &rssServer{
@@ -96,7 +97,7 @@ func (server *rssServer) getPosts(w http.ResponseWriter, r *http.Request) render
 
 	feedSource := server.rssServerConfig.Registry.GetSource(source)
 	if feedSource == nil {
-		http.Error(w, "unknown feed '"+source+":"+name+"'", http.StatusBadRequest)
+		http.Error(w, "unknown source '"+source+"'", http.StatusBadRequest)
 		return nil
 	}
 
@@ -106,7 +107,6 @@ func (server *rssServer) getPosts(w http.ResponseWriter, r *http.Request) render
 		return nil
 	}
 
-	// TODO: source should decide which source we take here instead of hardcoding gelbooru
 	posts, postsErr := feedSource.GetPosts(source + ":" + name)
 	if postsErr != nil {
 		http.Error(w, "could not find feed '"+source+":"+name+"'", http.StatusInternalServerError)

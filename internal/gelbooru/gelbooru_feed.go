@@ -13,20 +13,17 @@ import (
 const GELBOORU_FEED_TYPE = "gelbooru:"
 
 // TODO: Add tests
-type GelbooruFeed interface {
-	FetchGelbooruPosts(apiKey string, userId string, limit int)
-}
 
 type gelbooruFeed struct {
-	ArtistName  string `json:"ARTIST_NAME,omitempty"`
-	GelbooruTag string `json:"GELBOORU_TAG,omitempty"`
-	FeedTitle   string `json:"FEED_TITLE,omitempty"`
-	MinScore    int    `json:"MIN_SCORE,omitempty"`
-	persistance persistence.Persistence
+	FeedSlug        string `json:"FEED_SLUG,omitempty"`
+	GelbooruTag     string `json:"TAG,omitempty"`
+	FeedDescription string `json:"FEED_DESCRIPTION,omitempty"`
+	MinScore        int    `json:"MIN_SCORE,omitempty"`
+	persistance     persistence.Persistence
 }
 
 func (feed *gelbooruFeed) feedId() string {
-	return GELBOORU_FEED_TYPE + feed.ArtistName
+	return GELBOORU_FEED_TYPE + feed.FeedSlug
 }
 
 func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persistence) (*gelbooruFeed, error) {
@@ -43,7 +40,7 @@ func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persiste
 
 	gf.persistance = persistance
 	feedId := gf.feedId()
-	feed := persistence.NewInternalFeed(feedId, gf.FeedTitle, time.Now())
+	feed := persistence.NewInternalFeed(feedId, gf.FeedDescription, time.Now())
 	createErr := gf.persistance.Create(*feed)
 	if createErr != nil {
 		return nil, createErr
@@ -58,7 +55,7 @@ var TAGS string = "Tags"
 var CREATOR_NAME string = "Creator"
 var CREATOR_ID string = "CreatorId"
 
-func (feed gelbooruFeed) FetchGelbooruPosts(apiKey string, userId string, limit int) {
+func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 	var tags []string
 	tags = append(tags, feed.GelbooruTag)
 
@@ -72,7 +69,7 @@ func (feed gelbooruFeed) FetchGelbooruPosts(apiKey string, userId string, limit 
 	request := NewGelbooruRequest(apiKey, userId, limit, tags)
 	response, reqErr := request.execute()
 	if reqErr != nil {
-		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.FeedTitle, reqErr)
+		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.FeedDescription, reqErr)
 		return
 	}
 
@@ -84,7 +81,7 @@ func (feed gelbooruFeed) FetchGelbooruPosts(apiKey string, userId string, limit 
 		data[TITLE] = gp.Title
 		data[SAMPLE_URL] = gp.SampleUrl
 		data[TAGS] = gp.Tags
-		data[CREATOR_NAME] = feed.ArtistName
+		data[CREATOR_NAME] = feed.FeedSlug
 		data[CREATOR_ID] = strconv.Itoa(gp.CreatorId)
 		// TODO: Add/Remove data as it makes sense
 
