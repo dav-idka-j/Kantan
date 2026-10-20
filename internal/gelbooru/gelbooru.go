@@ -111,7 +111,7 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 	for _, f := range gelbooruConfig.Feeds {
 		initFeedErr := f.InitFeed(persistence)
 		if initFeedErr == nil {
-			g.feeds[f.Tag] = f
+			g.feeds[f.FeedSlug] = f
 		} else {
 			log.Printf("Failed to initiliaze feed: %v", f, initFeedErr)
 		}

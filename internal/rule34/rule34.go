@@ -110,7 +110,7 @@ func (r34 *rule34) parseFeeds(persistence persistence.Persistence) error {
 	for _, f := range rule34Config.Feeds {
 		initFeedErr := f.InitFeed(persistence)
 		if initFeedErr == nil {
-			r34.feeds[f.Tag] = f
+			r34.feeds[f.FeedSlug] = f
 		} else {
 			log.Printf("Failed to initiliaze feed: %v", f, initFeedErr)
 		}

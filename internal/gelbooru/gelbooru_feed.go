@@ -14,7 +14,7 @@ const GELBOORU_FEED_TYPE = "gelbooru:"
 // TODO: Allow multiple tags
 type gelbooruFeed struct {
 	FeedSlug        string `json:"feed-slug,omitempty"`
-	Tag             string `json:"tag,omitempty"`
+	Tags            []string `json:"tags,omitempty"`
 	FeedDescription string `json:"feed-description,omitempty"`
 	MinScore        int    `json:"min-score,omitempty"`
 	persistance     persistence.Persistence
@@ -45,7 +45,7 @@ var CREATOR_ID string = "CreatorId"
 
 func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 	var tags []string
-	tags = append(tags, feed.Tag)
+	tags = append(tags, feed.Tags[:]...)
 
 	if feed.MinScore > 0 {
 		// TODO: This triggers a cloudflare challange
