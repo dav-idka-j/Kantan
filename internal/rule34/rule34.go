@@ -2,9 +2,9 @@ package rule34
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"os"
-	"path/filepath"
 	"time"
 
 	"nihas101.de/kantan/internal/common"
@@ -37,7 +37,7 @@ func NewRule34(
 		userId:                userId,
 		fetchLimit:            fetchLimit,
 		updateIntervalMinutes: updateIntervalMinutes,
-		configLocation:        "./configs/rule34/",
+		configLocation:        "./configs/rule34.json",
 		feeds:                 make(map[string]common.GeneralFeed),
 		persistance:           persistence,
 
@@ -81,26 +81,39 @@ func (r34 *rule34) SourceKey() string {
 	return "rule34"
 }
 
-func (r34 *rule34) parseFeeds(persistence persistence.Persistence) error {
-	configLocation := r34.configLocation
-	entries, readDirErr := os.ReadDir(configLocation)
-	if readDirErr != nil {
-		return readDirErr
+type rule34Config struct {
+	Feeds []rule34Feed `json:"feeds,omitempty"`
+}
+
+func (r34 *rule34) parseRule34Config(configPath string) (*rule34Config, error) {
+	data, readFileErr := os.ReadFile(configPath)
+	if readFileErr != nil {
+		return nil, readFileErr
 	}
 
-	// TODO: Maybe this should just be one file titled rule34.json with all this defined inside?
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
+	var r34c rule34Config
+	unmashalErr := json.Unmarshal([]byte(data), &r34c)
+	if unmashalErr != nil {
+		return nil, unmashalErr
+	}
+
+	return &r34c, nil
+}
+
+func (r34 *rule34) parseFeeds(persistence persistence.Persistence) error {
+	rule34Config, gelbooruFeedErr := r34.parseRule34Config(r34.configLocation)
+	if gelbooruFeedErr != nil {
+		log.Printf("Failed to parse Rule34 config (%s): %v", r34.configLocation, gelbooruFeedErr)
+		return gelbooruFeedErr
+	}
+
+	for _, f := range rule34Config.Feeds {
+		initFeedErr := f.InitFeed(persistence)
+		if initFeedErr == nil {
+			r34.feeds[f.Tag] = f
+		} else {
+			log.Printf("Failed to initiliaze feed: %v", f, initFeedErr)
 		}
-		configPath := filepath.Join(configLocation, entry.Name())
-		r34Feed, r34FeedErr := ParseRule34Feed(configPath, persistence)
-		if r34FeedErr != nil {
-			log.Printf("Failed to parse Rule34 feed (%s): %v", entry.Name(), r34FeedErr)
-			continue
-		}
-		log.Printf("Parsed feed: (%s)", entry.Name())
-		r34.feeds[r34Feed.Rule34Tag] = r34Feed
 	}
 
 	return nil

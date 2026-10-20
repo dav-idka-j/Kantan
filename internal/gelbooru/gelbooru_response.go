@@ -43,9 +43,9 @@ type GelbooruResponse struct {
 	Post       []Post     `json:"post,omitempty"`
 }
 
-func ParseResponse(rawRepsonse []byte) (*GelbooruResponse, error) {
+func ParseResponse(rawResponse []byte) (*GelbooruResponse, error) {
 	var response GelbooruResponse
-	err := json.Unmarshal(rawRepsonse, &response)
+	err := json.Unmarshal(rawResponse, &response)
 	if err != nil {
 		return nil, err
 	}

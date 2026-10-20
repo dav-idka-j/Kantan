@@ -2,9 +2,9 @@ package gelbooru
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"os"
-	"path/filepath"
 	"time"
 
 	"nihas101.de/kantan/internal/common"
@@ -37,7 +37,7 @@ func NewGelbooru(
 		userId:                userId,
 		fetchLimit:            fetchLimit,
 		updateIntervalMinutes: updateIntervalMinutes,
-		configLocation:        "./configs/gelbooru/",
+		configLocation:        "./configs/gelbooru.json",
 		feeds:                 make(map[string]common.GeneralFeed),
 		persistance:           persistence,
 
@@ -81,26 +81,40 @@ func (g *gelbooru) SourceKey() string {
 	return "gelbooru"
 }
 
-func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
-	configLocation := g.configLocation
-	entries, readDirErr := os.ReadDir(configLocation)
-	if readDirErr != nil {
-		return readDirErr
+type gelbooruConfig struct {
+	Feeds []gelbooruFeed `json:"feeds,omitempty"`
+}
+
+func (g *gelbooru) parseGelbooruConfig(configPath string) (*gelbooruConfig, error) {
+	data, readFileErr := os.ReadFile(configPath)
+	if readFileErr != nil {
+		return nil, readFileErr
 	}
 
-	// TODO: Maybe this should just be one file titled gelbooru.json with all this defined inside?
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
+	var gc gelbooruConfig
+	unmashalErr := json.Unmarshal([]byte(data), &gc)
+	if unmashalErr != nil {
+		return nil, unmashalErr
+	}
+
+	return &gc, nil
+}
+
+// TODO: Most of this logic can be extracted into a common class
+func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
+	gelbooruConfig, gelbooruFeedErr := g.parseGelbooruConfig(g.configLocation)
+	if gelbooruFeedErr != nil {
+		log.Printf("Failed to parse gelbooru config (%s): %v", g.configLocation, gelbooruFeedErr)
+		return gelbooruFeedErr
+	}
+
+	for _, f := range gelbooruConfig.Feeds {
+		initFeedErr := f.InitFeed(persistence)
+		if initFeedErr == nil {
+			g.feeds[f.Tag] = f
+		} else {
+			log.Printf("Failed to initiliaze feed: %v", f, initFeedErr)
 		}
-		configPath := filepath.Join(configLocation, entry.Name())
-		gelbooruFeed, gelbooruFeedErr := ParseGelbooruFeed(configPath, persistence)
-		if gelbooruFeedErr != nil {
-			log.Printf("Failed to parse gelbooru feed (%s): %v", entry.Name(), gelbooruFeedErr)
-			continue
-		}
-		log.Printf("Parsed feed: (%s)", entry.Name())
-		g.feeds[gelbooruFeed.GelbooruTag] = gelbooruFeed
 	}
 
 	return nil

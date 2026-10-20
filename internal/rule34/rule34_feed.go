@@ -1,9 +1,7 @@
 package rule34
 
 import (
-	"encoding/json"
 	"log"
-	"os"
 	"strconv"
 	"time"
 
@@ -15,7 +13,7 @@ const RULE34_FEED_TYPE = "rule34:"
 // TODO: Add tests
 type rule34Feed struct {
 	FeedSlug        string `json:"FEED_SLUG,omitempty"`
-	Rule34Tag       string `json:"TAG,omitempty"`
+	Tag             string `json:"TAG,omitempty"`
 	FeedDescription string `json:"FEED_DESCRIPTION,omitempty"`
 	MinScore        int    `json:"MIN_SCORE,omitempty"`
 	persistance     persistence.Persistence
@@ -25,27 +23,16 @@ func (feed *rule34Feed) feedId() string {
 	return RULE34_FEED_TYPE + feed.FeedSlug
 }
 
-func ParseRule34Feed(rule34FeedPath string, persistance persistence.Persistence) (*rule34Feed, error) {
-	data, readFileErr := os.ReadFile(rule34FeedPath)
-	if readFileErr != nil {
-		return nil, readFileErr
-	}
-
-	var r34 rule34Feed
-	unmashalErr := json.Unmarshal([]byte(data), &r34)
-	if unmashalErr != nil {
-		return nil, unmashalErr
-	}
-
-	r34.persistance = persistance
-	feedId := r34.feedId()
-	feed := persistence.NewInternalFeed(feedId, r34.FeedDescription, time.Now())
-	createErr := r34.persistance.Create(*feed)
+func (feed *rule34Feed) InitFeed(persistance persistence.Persistence) error {
+	feed.persistance = persistance
+	feedId := feed.feedId()
+	internalFeed := persistence.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
+	createErr := feed.persistance.Create(*internalFeed)
 	if createErr != nil {
-		return nil, createErr
+		return createErr
 	}
 
-	return &r34, nil
+	return nil
 }
 
 var TITLE string = "Title"
@@ -56,7 +43,7 @@ var CREATOR_ID string = "CreatorId"
 
 func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 	var tags []string
-	tags = append(tags, feed.Rule34Tag)
+	tags = append(tags, feed.Tag)
 
 	if feed.MinScore > 0 {
 		// TODO: This triggers a cloudflare challange

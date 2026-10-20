@@ -1,9 +1,7 @@
 package gelbooru
 
 import (
-	"encoding/json"
 	"log"
-	"os"
 	"strconv"
 	"time"
 
@@ -13,10 +11,10 @@ import (
 const GELBOORU_FEED_TYPE = "gelbooru:"
 
 // TODO: Add tests
-
+// TODO: Allow multiple tags
 type gelbooruFeed struct {
 	FeedSlug        string `json:"FEED_SLUG,omitempty"`
-	GelbooruTag     string `json:"TAG,omitempty"`
+	Tag             string `json:"TAG,omitempty"`
 	FeedDescription string `json:"FEED_DESCRIPTION,omitempty"`
 	MinScore        int    `json:"MIN_SCORE,omitempty"`
 	persistance     persistence.Persistence
@@ -26,27 +24,17 @@ func (feed *gelbooruFeed) feedId() string {
 	return GELBOORU_FEED_TYPE + feed.FeedSlug
 }
 
-func ParseGelbooruFeed(gelbooruFeedPath string, persistance persistence.Persistence) (*gelbooruFeed, error) {
-	data, readFileErr := os.ReadFile(gelbooruFeedPath)
-	if readFileErr != nil {
-		return nil, readFileErr
-	}
+func (feed *gelbooruFeed) InitFeed(persistance persistence.Persistence) error {
+	feed.persistance = persistance
 
-	var gf gelbooruFeed
-	unmashalErr := json.Unmarshal([]byte(data), &gf)
-	if unmashalErr != nil {
-		return nil, unmashalErr
-	}
-
-	gf.persistance = persistance
-	feedId := gf.feedId()
-	feed := persistence.NewInternalFeed(feedId, gf.FeedDescription, time.Now())
-	createErr := gf.persistance.Create(*feed)
+	feedId := feed.feedId()
+	internalFeed := persistence.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
+	createErr := feed.persistance.Create(*internalFeed)
 	if createErr != nil {
-		return nil, createErr
+		return createErr
 	}
 
-	return &gf, nil
+	return nil
 }
 
 var TITLE string = "Title"
@@ -57,7 +45,7 @@ var CREATOR_ID string = "CreatorId"
 
 func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 	var tags []string
-	tags = append(tags, feed.GelbooruTag)
+	tags = append(tags, feed.Tag)
 
 	if feed.MinScore > 0 {
 		// TODO: This triggers a cloudflare challange

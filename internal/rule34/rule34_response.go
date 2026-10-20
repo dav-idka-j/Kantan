@@ -31,9 +31,9 @@ type Rule34Response struct {
 	Posts []Post
 }
 
-func ParseResponse(rawRepsonse []byte) (*Rule34Response, error) {
+func ParseResponse(rawResponse []byte) (*Rule34Response, error) {
 	var posts []Post
-	err := json.Unmarshal(rawRepsonse, &posts)
+	err := json.Unmarshal(rawResponse, &posts)
 	if err != nil {
 		return nil, err
 	}

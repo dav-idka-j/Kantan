@@ -1,6 +1,6 @@
 module nihas101.de/kantan
 
-go 1.26.0
+go 1.27.3
 
 require (
 	github.com/alitto/pond/v2 v2.7.1 // indirect
