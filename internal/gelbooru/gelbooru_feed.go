@@ -13,10 +13,10 @@ const GELBOORU_FEED_TYPE = "gelbooru:"
 // TODO: Add tests
 // TODO: Allow multiple tags
 type gelbooruFeed struct {
-	FeedSlug        string `json:"FEED_SLUG,omitempty"`
-	Tag             string `json:"TAG,omitempty"`
-	FeedDescription string `json:"FEED_DESCRIPTION,omitempty"`
-	MinScore        int    `json:"MIN_SCORE,omitempty"`
+	FeedSlug        string `json:"feed-slug,omitempty"`
+	Tag             string `json:"tag,omitempty"`
+	FeedDescription string `json:"feed-description,omitempty"`
+	MinScore        int    `json:"min-score,omitempty"`
 	persistance     persistence.Persistence
 }
 
