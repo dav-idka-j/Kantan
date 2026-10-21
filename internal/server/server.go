@@ -32,6 +32,8 @@ func NewServer(config *FeedServerConfig) FeedServer {
 }
 
 func (server *feedServer) Start() {
+	defer server.feedServerConfig.Close()
+
 	limiter := scheduler.NewRateLimiter()
 
 	for _, source := range server.feedServerConfig.Registry.Sources() {

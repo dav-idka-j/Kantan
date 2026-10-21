@@ -31,7 +31,7 @@ func LoadFromEnvFile() *FeedServerConfig {
 	baseUrl := getString("BASE_URL", "localhost")
 	port := getInt("PORT", 24454)
 
-	persistence := persistence() // TODO: Call persistence.Close() at some point on clean up
+	persistence := persistence()
 	registry := common.NewRegistry()
 
 	gelbooru := gelbooru(persistence)
@@ -46,6 +46,10 @@ func LoadFromEnvFile() *FeedServerConfig {
 		Registry:    *registry,
 	}
 
+}
+
+func (c *FeedServerConfig) Close() {
+	c.persistence.Close()
 }
 
 func getString(key string, fallback string) string {
