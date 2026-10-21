@@ -19,7 +19,7 @@ type gelbooru struct {
 	fetchLimit            int // Number of posts to fetch from Gelbooru
 	configLocation        string
 	feeds                 map[string]common.Feed
-	persistance           persistence.Persistence
+	persistence           persistence.Persistence
 	// Dependency injection
 	newFeedFetcher common.FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
@@ -39,7 +39,7 @@ func NewGelbooru(
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/gelbooru.json",
 		feeds:                 make(map[string]common.Feed),
-		persistance:           persistence,
+		persistence:           persistence,
 
 		newFeedFetcher: func(
 			feed common.Feed,
@@ -100,7 +100,25 @@ func (g *gelbooru) parseGelbooruConfig(configPath string) (*gelbooruConfig, erro
 	return &gc, nil
 }
 
-// TODO: Most of this logic can be extracted into a common class
+func (g *gelbooru) initFeeds(config *gelbooruConfig, persistence persistence.Persistence) {
+	for _, f := range config.Feeds {
+		initFeedErr := f.InitFeed(persistence)
+		if initFeedErr == nil {
+			g.feeds[f.FeedSlug] = f
+		} else {
+			log.Printf("Failed to initiliaze feed: %v. %v", f, initFeedErr)
+		}
+	}
+}
+
+func (g *gelbooru) deleteStaleFeeds(config *gelbooruConfig, persistence persistence.Persistence) {
+	var activefeedIds []string
+	for _, f := range config.Feeds {
+		activefeedIds = append(activefeedIds, f.feedId())
+	}
+	g.persistence.DeleteStaleFeeds(g.SourceKey(), activefeedIds)
+}
+
 func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 	gelbooruConfig, gelbooruFeedErr := g.parseGelbooruConfig(g.configLocation)
 	if gelbooruFeedErr != nil {
@@ -108,14 +126,8 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 		return gelbooruFeedErr
 	}
 
-	for _, f := range gelbooruConfig.Feeds {
-		initFeedErr := f.InitFeed(persistence)
-		if initFeedErr == nil {
-			g.feeds[f.FeedSlug] = f
-		} else {
-			log.Printf("Failed to initiliaze feed: %v", f, initFeedErr)
-		}
-	}
+	g.initFeeds(gelbooruConfig, persistence)
+	g.deleteStaleFeeds(gelbooruConfig, persistence)
 
 	return nil
 }
@@ -142,7 +154,7 @@ func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 }
 
 func (g *gelbooru) GetFeed(feedId string) (*persistence.InternalFeed, error) {
-	feed, getErr := g.persistance.GetFeed(feedId)
+	feed, getErr := g.persistence.GetFeed(feedId)
 	if getErr != nil {
 		return nil, getErr
 	}
@@ -152,7 +164,7 @@ func (g *gelbooru) GetFeed(feedId string) (*persistence.InternalFeed, error) {
 }
 
 func (g *gelbooru) GetPosts(feedId string) ([]persistence.FeedPost, error) {
-	posts, getErr := g.persistance.GetPosts(feedId)
+	posts, getErr := g.persistence.GetPosts(feedId)
 	if getErr != nil {
 		return nil, getErr
 	}

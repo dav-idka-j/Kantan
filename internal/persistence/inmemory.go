@@ -29,6 +29,11 @@ func (inMemory *inMemory) Delete(feed InternalFeed) error {
 	return nil
 }
 
+func (inMemory *inMemory) DeleteStaleFeeds(sourceKey string, activeFeedIds []string) error {
+	// Nothing to do
+	return nil
+}
+
 func (inMemory *inMemory) Persist(post DatabasePost) error {
 	posts := inMemory.posts[post.FeedId]
 	sortedPosts := append(posts, post)

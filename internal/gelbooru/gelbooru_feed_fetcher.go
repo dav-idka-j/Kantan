@@ -42,6 +42,7 @@ func NewGelbooruFeedFetcher(
 func (g *gelbooruFeedFetcher) Run(ctx context.Context) {
 	// TODO: Propagate the context to the request call
 	log.Printf("Triggered fetch")
+	// TODO: Also update the state of the feed in the persistance layer
 	g.feed.FetchPosts(g.apiKey, g.userId, g.fetchLimit)
 }
 

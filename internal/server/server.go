@@ -25,8 +25,6 @@ type feedServer struct {
 	workerPool       pond.Pool
 }
 
-// TODO: Implement clean up for stale feeds
-// TODO: add watchdog and update if changes occurr?
 func NewServer(config *FeedServerConfig) FeedServer {
 	return &feedServer{
 		feedServerConfig: config,
@@ -40,7 +38,6 @@ func (server *feedServer) Start() {
 	limiter := scheduler.NewRateLimiter(server.workerPool)
 
 	for _, source := range server.feedServerConfig.Registry.Sources() {
-		// TODO: We should consider using a worker pool here as well in the future
 		go source.ScheduleFeeds(limiter, context.Background())
 	}
 

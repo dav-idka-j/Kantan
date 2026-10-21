@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"nihas101.de/kantan/internal/persistence"
+	pers "nihas101.de/kantan/internal/persistence"
 )
 
 const RULE34_FEED_TYPE = "rule34:"
@@ -16,18 +16,18 @@ type rule34Feed struct {
 	Tags            []string `json:"tags,omitempty"`
 	FeedDescription string `json:"feed-description,omitempty"`
 	MinScore        int    `json:"min-score,omitempty"`
-	persistance     persistence.Persistence
+	persistence     pers.Persistence
 }
 
 func (feed *rule34Feed) feedId() string {
 	return RULE34_FEED_TYPE + feed.FeedSlug
 }
 
-func (feed *rule34Feed) InitFeed(persistance persistence.Persistence) error {
-	feed.persistance = persistance
+func (feed *rule34Feed) InitFeed(persistence pers.Persistence) error {
+	feed.persistence = persistence
 	feedId := feed.feedId()
-	internalFeed := persistence.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
-	createErr := feed.persistance.Create(*internalFeed)
+	internalFeed := pers.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
+	createErr := feed.persistence.Create(*internalFeed)
 	if createErr != nil {
 		return createErr
 	}
@@ -69,13 +69,13 @@ func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 		data[CREATOR_NAME] = feed.FeedSlug
 		data[CREATOR_ID] = r34p.Owner
 		// TODO: Add/Remove data as it makes sense
-		ip := persistence.NewDatabasePost(
+		ip := pers.NewDatabasePost(
 			strconv.Itoa(r34p.Id),
 			feed.feedId(),
 			time.Now(),
 			data,
 		)
-		persistErr := feed.persistance.Persist(*ip) // TODO: Batch this instead of Persisting every single post by itself
+		persistErr := feed.persistence.Persist(*ip) // TODO: Batch this instead of Persisting every single post by itself
 		if persistErr != nil {
 			log.Printf("Failed to persist post %v: %v", ip.Id, persistErr)
 		}

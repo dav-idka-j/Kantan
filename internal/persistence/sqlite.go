@@ -74,6 +74,7 @@ func (sql *sqlite) Create(feed InternalFeed) error {
 	return nil
 }
 
+// TODO: Is this method needed?
 func (sql *sqlite) Delete(feed InternalFeed) error {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
@@ -82,6 +83,39 @@ func (sql *sqlite) Delete(feed InternalFeed) error {
 	defer tx.Rollback() // harmless after Commit()
 
 	_, execErr := tx.Exec("DELETE FROM feeds WHERE feed_id = ?;", feed.Id)
+	if execErr != nil {
+		return execErr
+	}
+
+	commitErr := tx.Commit()
+	if commitErr != nil {
+		return commitErr
+	}
+
+	return nil
+}
+
+func (sql *sqlite) DeleteStaleFeeds(sourceKey string, activeFeedIds []string) error {
+	log.Printf("Deleting stale feeds... (%v)", activeFeedIds) // TODO: Replace with proper logging
+	tx, beginErr := sql.db.Begin()
+	if beginErr != nil {
+		return beginErr
+	}
+	defer tx.Rollback() // harmless after Commit()
+
+	// TODO: Print the deleted feeds
+	query := "DELETE FROM feeds WHERE feed_id LIKE ?"
+	args := []any{ sourceKey + ":%" }
+
+	if len(activeFeedIds) > 0 {
+		placeholders := strings.TrimRight(strings.Repeat("?,", len(activeFeedIds)), ",")
+		query = query + " AND feed_id NOT IN (" + placeholders + ")"
+		for _, id := range activeFeedIds {
+			args = append(args, id)
+		}
+	}
+
+	_, execErr := tx.Exec(query + ";", args[:]...)
 	if execErr != nil {
 		return execErr
 	}

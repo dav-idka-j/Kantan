@@ -19,7 +19,7 @@ type rule34 struct {
 	fetchLimit            int // Number of posts to fetch from Rule34
 	configLocation        string
 	feeds                 map[string]common.Feed
-	persistance           persistence.Persistence
+	persistence           persistence.Persistence
 	// Dependency injection
 	newFeedFetcher common.FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
@@ -39,7 +39,7 @@ func NewRule34(
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/rule34.json",
 		feeds:                 make(map[string]common.Feed),
-		persistance:           persistence,
+		persistence:           persistence,
 
 		newFeedFetcher: func(
 			feed common.Feed,
@@ -100,21 +100,34 @@ func (r34 *rule34) parseRule34Config(configPath string) (*rule34Config, error) {
 	return &r34c, nil
 }
 
-func (r34 *rule34) parseFeeds(persistence persistence.Persistence) error {
-	rule34Config, gelbooruFeedErr := r34.parseRule34Config(r34.configLocation)
-	if gelbooruFeedErr != nil {
-		log.Printf("Failed to parse Rule34 config (%s): %v", r34.configLocation, gelbooruFeedErr)
-		return gelbooruFeedErr
-	}
-
-	for _, f := range rule34Config.Feeds {
+func (r34 *rule34) initFeeds(config *rule34Config, persistence persistence.Persistence) {
+	for _, f := range config.Feeds {
 		initFeedErr := f.InitFeed(persistence)
 		if initFeedErr == nil {
 			r34.feeds[f.FeedSlug] = f
 		} else {
-			log.Printf("Failed to initiliaze feed: %v", f, initFeedErr)
+			log.Printf("Failed to initiliaze feed: %v. %v", f, initFeedErr)
 		}
 	}
+}
+
+func (r34 *rule34) deleteStaleFeeds(config *rule34Config, persistence persistence.Persistence) {
+	var activefeedIds []string
+	for _, f := range config.Feeds {
+		activefeedIds = append(activefeedIds, f.feedId())
+	}
+	r34.persistence.DeleteStaleFeeds(r34.SourceKey(), activefeedIds)
+}
+
+func (r34 *rule34) parseFeeds(persistence persistence.Persistence) error {
+	rule34Config, r34FeedErr := r34.parseRule34Config(r34.configLocation)
+	if r34FeedErr != nil {
+		log.Printf("Failed to parse Rule34 config (%s): %v", r34.configLocation, r34FeedErr)
+		return r34FeedErr
+	}
+
+	r34.initFeeds(rule34Config, persistence)
+	r34.deleteStaleFeeds(rule34Config, persistence)
 
 	return nil
 }
@@ -141,7 +154,7 @@ func (r34 *rule34) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 }
 
 func (r34 *rule34) GetFeed(feedId string) (*persistence.InternalFeed, error) {
-	feed, getErr := r34.persistance.GetFeed(feedId)
+	feed, getErr := r34.persistence.GetFeed(feedId)
 	if getErr != nil {
 		return nil, getErr
 	}
@@ -151,7 +164,7 @@ func (r34 *rule34) GetFeed(feedId string) (*persistence.InternalFeed, error) {
 }
 
 func (r34 *rule34) GetPosts(feedId string) ([]persistence.FeedPost, error) {
-	posts, getErr := r34.persistance.GetPosts(feedId)
+	posts, getErr := r34.persistence.GetPosts(feedId)
 	if getErr != nil {
 		return nil, getErr
 	}

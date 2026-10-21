@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"nihas101.de/kantan/internal/persistence"
+	pers "nihas101.de/kantan/internal/persistence"
 )
 
 const GELBOORU_FEED_TYPE = "gelbooru:"
@@ -16,19 +16,19 @@ type gelbooruFeed struct {
 	Tags            []string `json:"tags,omitempty"`
 	FeedDescription string `json:"feed-description,omitempty"`
 	MinScore        int    `json:"min-score,omitempty"`
-	persistance     persistence.Persistence
+	persistence     pers.Persistence
 }
 
 func (feed *gelbooruFeed) feedId() string {
 	return GELBOORU_FEED_TYPE + feed.FeedSlug
 }
 
-func (feed *gelbooruFeed) InitFeed(persistance persistence.Persistence) error {
-	feed.persistance = persistance
+func (feed *gelbooruFeed) InitFeed(persistence pers.Persistence) error {
+	feed.persistence = persistence
 
 	feedId := feed.feedId()
-	internalFeed := persistence.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
-	createErr := feed.persistance.Create(*internalFeed)
+	internalFeed := pers.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
+	createErr := feed.persistence.Create(*internalFeed)
 	if createErr != nil {
 		return createErr
 	}
@@ -76,13 +76,13 @@ func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 		if parseErr != nil {
 			log.Printf("Failed to parse CreatedAt: %v (%s)", parseErr, gp.CreatedAt)
 		}
-		ip := persistence.NewDatabasePost(
+		ip := pers.NewDatabasePost(
 			strconv.Itoa(gp.Id),
 			feed.feedId(),
 			parsedTime,
 			data,
 		)
-		persistErr := feed.persistance.Persist(*ip) // TODO: Batch this instead of Persisting every single post by itself
+		persistErr := feed.persistence.Persist(*ip) // TODO: Batch this instead of Persisting every single post by itself
 		if persistErr != nil {
 			log.Printf("Failed to persist post %v: %v", ip.Id, persistErr)
 		}
