@@ -9,6 +9,7 @@ import (
 
 	renderedfeed "nihas101.de/kantan/internal/rendered_feed"
 	"nihas101.de/kantan/internal/scheduler"
+	"github.com/alitto/pond/v2"
 )
 
 // https://kevincox.ca/2022/05/06/rss-feed-best-practices/
@@ -21,6 +22,7 @@ type FeedServer interface {
 
 type feedServer struct {
 	feedServerConfig *FeedServerConfig
+	workerPool       pond.Pool
 }
 
 // TODO: Implement clean up for stale feeds
@@ -28,13 +30,14 @@ type feedServer struct {
 func NewServer(config *FeedServerConfig) FeedServer {
 	return &feedServer{
 		feedServerConfig: config,
+		workerPool:       pond.NewPool(2), // TODO: Make this configurable
 	}
 }
 
 func (server *feedServer) Start() {
 	defer server.feedServerConfig.Close()
 
-	limiter := scheduler.NewRateLimiter()
+	limiter := scheduler.NewRateLimiter(server.workerPool)
 
 	for _, source := range server.feedServerConfig.Registry.Sources() {
 		// TODO: We should consider using a worker pool here as well in the future

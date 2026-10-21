@@ -36,6 +36,7 @@ func LoadFromEnvFile() *FeedServerConfig {
 
 	gelbooru := gelbooru(persistence)
 	registry.AddSource(gelbooru)
+
 	rule34 := rule34(persistence)
 	registry.AddSource(rule34)
 

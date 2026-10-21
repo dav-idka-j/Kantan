@@ -23,10 +23,10 @@ type rateLimiter struct {
 	workerPool pond.Pool
 }
 
-func NewRateLimiter() RateLimiter {
+func NewRateLimiter(workerPool pond.Pool) RateLimiter {
 	return &rateLimiter{
 		limiters:   make(map[string]*rate.Limiter),
-		workerPool: pond.NewPool(2), // TODO: Make this configurable
+		workerPool: workerPool,
 	}
 }
 
