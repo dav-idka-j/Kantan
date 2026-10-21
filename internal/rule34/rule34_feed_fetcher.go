@@ -16,7 +16,7 @@ type Rule34FeedFetcher interface {
 }
 
 type rule34FeedFetcher struct {
-	feed         common.GeneralFeed
+	feed         common.Feed
 	apiKey       string
 	userId       string
 	fetchLimit   int
@@ -24,7 +24,7 @@ type rule34FeedFetcher struct {
 }
 
 func NewRule34FeedFetcher(
-	feed common.GeneralFeed,
+	feed common.Feed,
 	apiKey string,
 	userId string,
 	fetchLimit int,

@@ -5,7 +5,7 @@ import (
 )
 
 type FeedFetcherFactory func(
-	feed GeneralFeed,
+	feed Feed,
 	apiKey string,
 	userID string,
 	fetchLimit int,

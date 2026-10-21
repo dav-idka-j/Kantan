@@ -74,13 +74,13 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 		apiKey:     "test-key",
 		userId:     "user-123",
 		fetchLimit: 10,
-		feeds: map[string]common.GeneralFeed{
+		feeds: map[string]common.Feed{
 			"1": &gelbooruFeed{},
 			"2": &gelbooruFeed{},
 		},
 
 		newFeedFetcher: func(
-			feed common.GeneralFeed,
+			feed common.Feed,
 			apiKey string,
 			userID string,
 			fetchLimit int,
@@ -149,10 +149,10 @@ func TestGelbooruNotScheduledWhenNoFeeds(t *testing.T) {
 		apiKey:     "test-key",
 		userId:     "user-123",
 		fetchLimit: 10,
-		feeds:      map[string]common.GeneralFeed{},
+		feeds:      map[string]common.Feed{},
 
 		newFeedFetcher: func(
-			feed common.GeneralFeed,
+			feed common.Feed,
 			apiKey string,
 			userID string,
 			fetchLimit int,

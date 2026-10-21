@@ -18,7 +18,7 @@ type rule34 struct {
 	updateIntervalMinutes int
 	fetchLimit            int // Number of posts to fetch from Rule34
 	configLocation        string
-	feeds                 map[string]common.GeneralFeed
+	feeds                 map[string]common.Feed
 	persistance           persistence.Persistence
 	// Dependency injection
 	newFeedFetcher common.FeedFetcherFactory
@@ -38,11 +38,11 @@ func NewRule34(
 		fetchLimit:            fetchLimit,
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/rule34.json",
-		feeds:                 make(map[string]common.GeneralFeed),
+		feeds:                 make(map[string]common.Feed),
 		persistance:           persistence,
 
 		newFeedFetcher: func(
-			feed common.GeneralFeed,
+			feed common.Feed,
 			apiKey string,
 			userID string,
 			fetchLimit int,

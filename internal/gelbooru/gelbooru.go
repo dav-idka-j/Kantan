@@ -18,7 +18,7 @@ type gelbooru struct {
 	updateIntervalMinutes int
 	fetchLimit            int // Number of posts to fetch from Gelbooru
 	configLocation        string
-	feeds                 map[string]common.GeneralFeed
+	feeds                 map[string]common.Feed
 	persistance           persistence.Persistence
 	// Dependency injection
 	newFeedFetcher common.FeedFetcherFactory
@@ -38,11 +38,11 @@ func NewGelbooru(
 		fetchLimit:            fetchLimit,
 		updateIntervalMinutes: updateIntervalMinutes,
 		configLocation:        "./configs/gelbooru.json",
-		feeds:                 make(map[string]common.GeneralFeed),
+		feeds:                 make(map[string]common.Feed),
 		persistance:           persistence,
 
 		newFeedFetcher: func(
-			feed common.GeneralFeed,
+			feed common.Feed,
 			apiKey string,
 			userID string,
 			fetchLimit int,

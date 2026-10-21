@@ -1,5 +1,5 @@
 package common
 
-type GeneralFeed interface {
+type Feed interface {
 	FetchPosts(apiKey string, userId string, limit int)
 }

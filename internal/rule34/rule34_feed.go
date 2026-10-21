@@ -46,7 +46,6 @@ func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 	tags = append(tags, feed.Tags[:]...)
 
 	if feed.MinScore > 0 {
-		// TODO: This triggers a cloudflare challange
 		tags = append(tags, "score:>"+strconv.Itoa(feed.MinScore))
 	}
 

@@ -11,7 +11,6 @@ import (
 const GELBOORU_FEED_TYPE = "gelbooru:"
 
 // TODO: Add tests
-// TODO: Allow multiple tags
 type gelbooruFeed struct {
 	FeedSlug        string `json:"feed-slug,omitempty"`
 	Tags            []string `json:"tags,omitempty"`

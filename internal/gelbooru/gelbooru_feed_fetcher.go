@@ -16,7 +16,7 @@ type GelbooruFeedFetcher interface {
 }
 
 type gelbooruFeedFetcher struct {
-	feed         common.GeneralFeed
+	feed         common.Feed
 	apiKey       string
 	userId       string
 	fetchLimit   int
@@ -24,7 +24,7 @@ type gelbooruFeedFetcher struct {
 }
 
 func NewGelbooruFeedFetcher(
-	feed common.GeneralFeed,
+	feed common.Feed,
 	apiKey string,
 	userId string,
 	fetchLimit int,

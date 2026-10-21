@@ -11,40 +11,39 @@ import (
 	"nihas101.de/kantan/internal/scheduler"
 )
 
+// https://kevincox.ca/2022/05/06/rss-feed-best-practices/
+
 // TODO: Add tests
 
-type RssServer interface {
+type FeedServer interface {
 	Start()
 }
 
-type rssServer struct {
-	rssServerConfig *RssServerConfig
+type feedServer struct {
+	feedServerConfig *FeedServerConfig
 }
 
 // TODO: Implement clean up for stale feeds
 // TODO: add watchdog and update if changes occurr?
-func NewServer(config *RssServerConfig) RssServer {
-	return &rssServer{
-		rssServerConfig: config,
+func NewServer(config *FeedServerConfig) FeedServer {
+	return &feedServer{
+		feedServerConfig: config,
 	}
 }
 
-func (server *rssServer) Start() {
-	// TODO: Add simple frontend for testing rss feeds
-
-	// TODO: All the logic goes here for creating the endpoint for all the rss feeds
+func (server *feedServer) Start() {
 	limiter := scheduler.NewRateLimiter()
 
-	for _, source := range server.rssServerConfig.Registry.Sources() {
+	for _, source := range server.feedServerConfig.Registry.Sources() {
 		// TODO: We should consider using a worker pool here as well in the future
 		go source.ScheduleFeeds(limiter, context.Background())
 	}
 
-	port := server.rssServerConfig.port
-	baseUrl := server.rssServerConfig.baseUrl
+	port := server.feedServerConfig.port
+	baseUrl := server.feedServerConfig.baseUrl
 	mux := http.NewServeMux()
 
-	// TODO: Handler for simple frontend (and also one per source)
+	// TODO: Add a handler for simple frontend
 
 	mux.HandleFunc("GET /rss/{source}/{name}", func(w http.ResponseWriter, r *http.Request) {
 		server.rssHandler(w, r)
@@ -57,7 +56,7 @@ func (server *rssServer) Start() {
 	log.Fatal(http.ListenAndServe(":"+strconv.Itoa(port), mux))
 }
 
-func (server *rssServer) rssHandler(w http.ResponseWriter, r *http.Request) {
+func (server *feedServer) rssHandler(w http.ResponseWriter, r *http.Request) {
 	feed := server.getPosts(w, r)
 	if feed == nil {
 		return
@@ -69,7 +68,7 @@ func (server *rssServer) rssHandler(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(feed.Rss()))
 }
 
-func (server *rssServer) atomHandler(w http.ResponseWriter, r *http.Request) {
+func (server *feedServer) atomHandler(w http.ResponseWriter, r *http.Request) {
 	feed := server.getPosts(w, r)
 	if feed == nil {
 		return
@@ -81,8 +80,7 @@ func (server *rssServer) atomHandler(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(feed.Atom()))
 }
 
-// TODO: Move to own file
-func (server *rssServer) getPosts(w http.ResponseWriter, r *http.Request) renderedfeed.RenderedFeed {
+func (server *feedServer) getPosts(w http.ResponseWriter, r *http.Request) renderedfeed.RenderedFeed {
 	source := r.PathValue("source")
 	if source == "" || strings.ContainsAny(source, `/\`) {
 		http.Error(w, "invalid source", http.StatusBadRequest)
@@ -95,7 +93,7 @@ func (server *rssServer) getPosts(w http.ResponseWriter, r *http.Request) render
 		return nil
 	}
 
-	feedSource := server.rssServerConfig.Registry.GetSource(source)
+	feedSource := server.feedServerConfig.Registry.GetSource(source)
 	if feedSource == nil {
 		http.Error(w, "unknown source '"+source+"'", http.StatusBadRequest)
 		return nil

@@ -15,14 +15,14 @@ import (
 
 // TODO: Add tests
 
-type RssServerConfig struct {
+type FeedServerConfig struct {
 	baseUrl     string
 	port        int
 	persistence persist.Persistence
 	Registry    common.Registry
 }
 
-func LoadFromEnvFile() *RssServerConfig {
+func LoadFromEnvFile() *FeedServerConfig {
 	err := godotenv.Load()
 	if err != nil {
 		log.Fatal("Error loading .env file", err)
@@ -39,7 +39,7 @@ func LoadFromEnvFile() *RssServerConfig {
 	rule34 := rule34(persistence)
 	registry.AddSource(rule34)
 
-	return &RssServerConfig{
+	return &FeedServerConfig{
 		baseUrl:     baseUrl,
 		port:        port,
 		persistence: persistence,
