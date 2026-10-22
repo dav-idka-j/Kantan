@@ -13,13 +13,13 @@ import (
 )
 
 type rule34 struct {
-	apiKey                string
-	userId                string
-	updateIntervalMinutes int
-	fetchLimit            int // Number of posts to fetch from Rule34
-	configLocation        string
-	feeds                 map[string]common.Feed
-	persistence           persistence.Persistence
+	apiKey         string
+	userId         string
+	updateInterval time.Duration // TODO: Unused?
+	fetchLimit     int           // Number of posts to fetch from Rule34
+	configLocation string
+	feeds          map[string]common.Feed
+	persistence    persistence.Persistence
 	// Dependency injection
 	newFeedFetcher common.FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
@@ -29,17 +29,17 @@ func NewRule34(
 	apiKey string,
 	userId string,
 	fetchLimit int,
-	updateIntervalMinutes int,
+	updateIntervalMinutes time.Duration,
 	persistence persistence.Persistence,
 ) common.FeedSource {
 	r34 := &rule34{
-		apiKey:                apiKey,
-		userId:                userId,
-		fetchLimit:            fetchLimit,
-		updateIntervalMinutes: updateIntervalMinutes,
-		configLocation:        "./configs/rule34.json",
-		feeds:                 make(map[string]common.Feed),
-		persistence:           persistence,
+		apiKey:         apiKey,
+		userId:         userId,
+		fetchLimit:     fetchLimit,
+		updateInterval: updateIntervalMinutes,
+		configLocation: "./configs/rule34.json",
+		feeds:          make(map[string]common.Feed),
+		persistence:    persistence,
 
 		newFeedFetcher: func(
 			feed common.Feed,
@@ -144,7 +144,7 @@ func (r34 *rule34) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 		jobs = append(jobs, feedFetcher)
 	}
 
-	sched := r34.newScheduler(time.Minute, jobs, rateLimiter)
+	sched := r34.newScheduler(r34.updateInterval, jobs, rateLimiter)
 	if len(jobs) > 0 {
 		sched.Start(ctx)
 	} else {

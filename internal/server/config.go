@@ -46,10 +46,10 @@ func LoadFromEnvFile() *FeedServerConfig {
 	persistence := persistence()
 	registry := common.NewRegistry()
 
-	gelbooru := gelbooru(persistence)
+	gelbooru := gelbooru(persistence, parsedUpdateInterval)
 	registry.AddSource(gelbooru)
 
-	rule34 := rule34(persistence)
+	rule34 := rule34(persistence, parsedUpdateInterval)
 	registry.AddSource(rule34)
 
 	return &FeedServerConfig{
@@ -98,20 +98,18 @@ func persistence() persist.Persistence {
 	}
 }
 
-func gelbooru(persistence persist.Persistence) common.FeedSource {
+func gelbooru(persistence persist.Persistence, updateInterval time.Duration) common.FeedSource {
 	apiKey := getString("GELBOORU_API_KEY", "")
 	userId := getString("GELBOORU_USER_ID", "")
 	fetchLimit := getInt("GELBOORU_FETCH_LIMIT", 20)
-	updateIntervalMinutes := getInt("UPDATE_INTERVAL_MINUTES", 10)
 
-	return gelb.NewGelbooru(apiKey, userId, fetchLimit, updateIntervalMinutes, persistence)
+	return gelb.NewGelbooru(apiKey, userId, fetchLimit, updateInterval, persistence)
 }
 
-func rule34(persistence persist.Persistence) common.FeedSource {
+func rule34(persistence persist.Persistence, updateInterval time.Duration) common.FeedSource {
 	apiKey := getString("RULE34_API_KEY", "")
 	userId := getString("RULE34_USER_ID", "")
 	fetchLimit := getInt("RULE34_FETCH_LIMIT", 20)
-	updateIntervalMinutes := getInt("UPDATE_INTERVAL_MINUTES", 10)
 
-	return r34.NewRule34(apiKey, userId, fetchLimit, updateIntervalMinutes, persistence)
+	return r34.NewRule34(apiKey, userId, fetchLimit, updateInterval, persistence)
 }

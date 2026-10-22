@@ -13,13 +13,13 @@ import (
 )
 
 type gelbooru struct {
-	apiKey                string
-	userId                string
-	updateIntervalMinutes int
-	fetchLimit            int // Number of posts to fetch from Gelbooru
-	configLocation        string
-	feeds                 map[string]common.Feed
-	persistence           persistence.Persistence
+	apiKey         string
+	userId         string
+	updateInterval time.Duration // TODO: Unused?
+	fetchLimit     int           // Number of posts to fetch from Gelbooru
+	configLocation string
+	feeds          map[string]common.Feed
+	persistence    persistence.Persistence
 	// Dependency injection
 	newFeedFetcher common.FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
@@ -29,17 +29,17 @@ func NewGelbooru(
 	apiKey string,
 	userId string,
 	fetchLimit int,
-	updateIntervalMinutes int,
+	updateInterval time.Duration,
 	persistence persistence.Persistence,
 ) common.FeedSource {
 	gelbooru := &gelbooru{
-		apiKey:                apiKey,
-		userId:                userId,
-		fetchLimit:            fetchLimit,
-		updateIntervalMinutes: updateIntervalMinutes,
-		configLocation:        "./configs/gelbooru.json",
-		feeds:                 make(map[string]common.Feed),
-		persistence:           persistence,
+		apiKey:         apiKey,
+		userId:         userId,
+		fetchLimit:     fetchLimit,
+		updateInterval: updateInterval,
+		configLocation: "./configs/gelbooru.json",
+		feeds:          make(map[string]common.Feed),
+		persistence:    persistence,
 
 		newFeedFetcher: func(
 			feed common.Feed,
@@ -144,7 +144,7 @@ func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 		jobs = append(jobs, feedFetcher)
 	}
 
-	sched := g.newScheduler(time.Minute, jobs, rateLimiter)
+	sched := g.newScheduler(g.updateInterval, jobs, rateLimiter)
 	if len(jobs) > 0 {
 		sched.Start(ctx)
 	} else {

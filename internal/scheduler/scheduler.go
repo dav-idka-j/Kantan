@@ -56,7 +56,7 @@ func (s *scheduler) Start(ctx context.Context) {
 	if s.updateInterval <= 0 {
 		panic("scheduler: update interval must be positive")
 	}
-	log.Printf("Schedule started")
+	log.Printf("Schedule started (interval: %v)", s.updateInterval)
 
 	s.runJobs(ctx) // TODO: Calculate if we need to delay first before triggering the first run
 
