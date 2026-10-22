@@ -1,0 +1,11 @@
+services:
+  kantan:
+    build: .
+    container_name: kantan
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "24454:24454"
+    volumes:
+      - ./configs:/home/kantan/app/configs:ro
+      - ./data:/home/kantan/app/data
