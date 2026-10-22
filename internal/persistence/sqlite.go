@@ -56,7 +56,7 @@ func (sql *sqlite) Create(feed InternalFeed) error {
 
 	log.Printf("Creating Feed %s, %v, %v", feed.Id, time.Now(), false)
 
-	// TODO: On conflict update instead
+	// TODO: Do we need the last_update and is_updating?
 	_, execErr := tx.Exec(`
 		INSERT INTO feeds (feed_id, last_update, is_updating)
 		VALUES (?, ?, ?)
@@ -105,7 +105,7 @@ func (sql *sqlite) DeleteStaleFeeds(sourceKey string, activeFeedIds []string) er
 
 	// TODO: Print the deleted feeds
 	query := "DELETE FROM feeds WHERE feed_id LIKE ?"
-	args := []any{ sourceKey + ":%" }
+	args := []any{sourceKey + ":%"}
 
 	if len(activeFeedIds) > 0 {
 		placeholders := strings.TrimRight(strings.Repeat("?,", len(activeFeedIds)), ",")
@@ -115,7 +115,7 @@ func (sql *sqlite) DeleteStaleFeeds(sourceKey string, activeFeedIds []string) er
 		}
 	}
 
-	_, execErr := tx.Exec(query + ";", args[:]...)
+	_, execErr := tx.Exec(query+";", args[:]...)
 	if execErr != nil {
 		return execErr
 	}

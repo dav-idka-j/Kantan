@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 	"nihas101.de/kantan/internal/common"
@@ -16,10 +17,11 @@ import (
 // TODO: Add tests
 
 type FeedServerConfig struct {
-	baseUrl     string
-	port        int
-	persistence persist.Persistence
-	Registry    common.Registry
+	baseUrl        string
+	port           int
+	persistence    persist.Persistence
+	Registry       common.Registry
+	UpdateInterval time.Duration
 }
 
 func LoadFromEnvFile() *FeedServerConfig {
@@ -30,6 +32,16 @@ func LoadFromEnvFile() *FeedServerConfig {
 
 	baseUrl := getString("BASE_URL", "localhost")
 	port := getInt("PORT", 24454)
+	updateInterval := getString("UPDATE_INTERVAL", "10m")
+	parsedUpdateInterval, parsedErr := time.ParseDuration(updateInterval)
+	if parsedErr != nil {
+		log.Printf("Failed to parse duration '%v', falling back to 10m", updateInterval)
+		parsedUpdateInterval = time.Minute * 10
+	}
+	if parsedUpdateInterval <= time.Minute*5 {
+		log.Printf("Duration '%v' is smaller then minimum of 5m, falling back to 5m", updateInterval)
+		parsedUpdateInterval = time.Minute * 5
+	}
 
 	persistence := persistence()
 	registry := common.NewRegistry()
@@ -41,10 +53,11 @@ func LoadFromEnvFile() *FeedServerConfig {
 	registry.AddSource(rule34)
 
 	return &FeedServerConfig{
-		baseUrl:     baseUrl,
-		port:        port,
-		persistence: persistence,
-		Registry:    *registry,
+		baseUrl:        baseUrl,
+		port:           port,
+		persistence:    persistence,
+		Registry:       *registry,
+		UpdateInterval: parsedUpdateInterval,
 	}
 
 }

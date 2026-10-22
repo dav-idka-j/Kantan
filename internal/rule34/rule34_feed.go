@@ -12,10 +12,10 @@ const RULE34_FEED_TYPE = "rule34:"
 
 // TODO: Add tests
 type rule34Feed struct {
-	FeedSlug        string `json:"feed-slug,omitempty"`
+	FeedSlug        string   `json:"feed-slug,omitempty"`
 	Tags            []string `json:"tags,omitempty"`
-	FeedDescription string `json:"feed-description,omitempty"`
-	MinScore        int    `json:"min-score,omitempty"`
+	FeedDescription string   `json:"feed-description,omitempty"`
+	MinScore        int      `json:"min-score,omitempty"`
 	persistence     pers.Persistence
 }
 

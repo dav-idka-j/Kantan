@@ -3,13 +3,14 @@ package server
 import (
 	"context"
 	"log"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
 
+	"github.com/alitto/pond/v2"
 	renderedfeed "nihas101.de/kantan/internal/rendered_feed"
 	"nihas101.de/kantan/internal/scheduler"
-	"github.com/alitto/pond/v2"
 )
 
 // https://kevincox.ca/2022/05/06/rss-feed-best-practices/
@@ -58,14 +59,22 @@ func (server *feedServer) Start() {
 	log.Fatal(http.ListenAndServe(":"+strconv.Itoa(port), mux))
 }
 
+var CONTENT_TYPE = "Content-Type"
+var CACHE_CONTROL = "Cache-Control"
+var RSS_FEED_MIME_TYPE = "application/rss+xml; charset=utf-8"
+var ATOM_FEED_MIME_TYPE = "application/atom+xml; charset=utf-8"
+
 func (server *feedServer) rssHandler(w http.ResponseWriter, r *http.Request) {
 	feed := server.getPosts(w, r)
 	if feed == nil {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=300") // TODO: Is this correct?
+	w.Header().Set(CONTENT_TYPE, RSS_FEED_MIME_TYPE)
+
+	maxAge := int(math.Ceil(server.feedServerConfig.UpdateInterval.Seconds()))
+	w.Header().Set(CACHE_CONTROL, "public, max-age="+strconv.Itoa(maxAge))
+
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(feed.Rss()))
 }
@@ -76,8 +85,11 @@ func (server *feedServer) atomHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/atom+xml; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=300") // TODO: Is this correct?
+	w.Header().Set(CONTENT_TYPE, ATOM_FEED_MIME_TYPE)
+
+	maxAge := int(math.Ceil(server.feedServerConfig.UpdateInterval.Seconds()))
+	w.Header().Set(CACHE_CONTROL, "public, max-age="+strconv.Itoa(maxAge))
+
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(feed.Atom()))
 }
