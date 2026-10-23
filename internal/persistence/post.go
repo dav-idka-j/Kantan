@@ -23,8 +23,8 @@ func NewDatabasePost(
 	}
 }
 
-// TODO: Implement for every source to map data -> the fields
 type FeedPost interface {
+	Id() string
 	Title() string
 	Link() string
 	Description() string

@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-type InternalFeed struct {
+type DatabaseFeed struct {
 	Id         string // feed prefix + unique id within the feed
 	LastUpdate time.Time
 	IsUpdating bool
@@ -18,12 +18,12 @@ type InternalFeed struct {
 	ImageUrl    string // TODO: Currently always patched afterwards by the feed source
 }
 
-func NewInternalFeed(
+func NewDatabaseFeed(
 	Id string,
 	Title string,
 	LastUpdate time.Time,
-) *InternalFeed {
-	return &InternalFeed{
+) *DatabaseFeed {
+	return &DatabaseFeed{
 		Id:         Id,
 		Title:      Title,
 		LastUpdate: LastUpdate,

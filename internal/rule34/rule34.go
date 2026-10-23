@@ -153,7 +153,7 @@ func (r34 *rule34) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 	return nil
 }
 
-func (r34 *rule34) GetFeed(feedId string) (*persistence.InternalFeed, error) {
+func (r34 *rule34) GetFeed(feedId string) (*persistence.DatabaseFeed, error) {
 	feed, getErr := r34.persistence.GetFeed(feedId)
 	if getErr != nil {
 		return nil, getErr

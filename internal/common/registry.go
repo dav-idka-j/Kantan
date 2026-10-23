@@ -10,7 +10,7 @@ import (
 type FeedSource interface {
 	SourceKey() string
 	// TODO: Should InternalFeed become DBFeed and should we define a separete feed here? e.g. we don't need the image in the internal feed
-	GetFeed(feedId string) (*persistence.InternalFeed, error)
+	GetFeed(feedId string) (*persistence.DatabaseFeed, error)
 	GetPosts(feedId string) ([]persistence.FeedPost, error)
 	ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error
 }

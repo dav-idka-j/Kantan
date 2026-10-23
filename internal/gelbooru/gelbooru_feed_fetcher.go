@@ -9,7 +9,6 @@ import (
 
 // TODO: Add tests
 
-// TODO: Extract to commons
 type GelbooruFeedFetcher interface {
 	Run(ctx context.Context)
 	RateLimitKey() string

@@ -7,6 +7,7 @@ import (
 )
 
 type Rule34Post struct {
+	id          string
 	title       string
 	link        string
 	description string
@@ -34,6 +35,7 @@ func NewRule34Post(post persistence.DatabasePost) persistence.FeedPost {
 	}
 
 	return &Rule34Post{
+		id:          RULE34_FEED_TYPE + post.Id,
 		title:       title,
 		link:        "https://rule34.xxx/index.php?page=post&s=view&id=" + post.Id,
 		description: post.Data[TAGS],
@@ -42,6 +44,10 @@ func NewRule34Post(post persistence.DatabasePost) persistence.FeedPost {
 		authorEmail: "",
 		created:     post.CreatedAt,
 	}
+}
+
+func (r34 *Rule34Post) Id() string {
+	return r34.id
 }
 
 func (r34 *Rule34Post) Title() string {

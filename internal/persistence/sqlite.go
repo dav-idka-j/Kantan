@@ -47,7 +47,7 @@ func NewSqlite(dataBaseUrl string, cacheSize int) Persistence {
 	return sqlite
 }
 
-func (sql *sqlite) Create(feed InternalFeed) error {
+func (sql *sqlite) Create(feed DatabaseFeed) error {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr
@@ -57,11 +57,12 @@ func (sql *sqlite) Create(feed InternalFeed) error {
 	log.Printf("Creating Feed %s, %v, %v", feed.Id, time.Now(), false)
 
 	// TODO: Do we need the last_update and is_updating?
+	// last_update could be useful for the frontend
 	_, execErr := tx.Exec(`
-		INSERT INTO feeds (feed_id, last_update, is_updating)
-		VALUES (?, ?, ?)
+		INSERT INTO feeds (feed_id, title, last_update, is_updating)
+		VALUES (?, ?, ?, ?)
 		ON CONFLICT (feed_id) DO NOTHING;
-		`, feed.Id, time.Now(), false,
+		`, feed.Id, feed.Title, time.Now(), false,
 	)
 	if execErr != nil {
 		return execErr
@@ -75,7 +76,7 @@ func (sql *sqlite) Create(feed InternalFeed) error {
 }
 
 // TODO: Is this method needed?
-func (sql *sqlite) Delete(feed InternalFeed) error {
+func (sql *sqlite) Delete(feed DatabaseFeed) error {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr
@@ -158,7 +159,7 @@ func (sql *sqlite) Persist(post DatabasePost) error {
 	return nil
 }
 
-func (sql *sqlite) GetFeed(feedId string) (*InternalFeed, error) {
+func (sql *sqlite) GetFeed(feedId string) (*DatabaseFeed, error) {
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return nil, beginErr
@@ -166,7 +167,7 @@ func (sql *sqlite) GetFeed(feedId string) (*InternalFeed, error) {
 	defer tx.Rollback() // harmless after Commit()
 
 	rows, queryErr := tx.Query(`
-			SELECT id, feed_id, last_update, is_updating
+			SELECT id, feed_id, title, last_update, is_updating
 			FROM feeds
 			WHERE feed_id = ?
 			LIMIT 1
@@ -176,19 +177,19 @@ func (sql *sqlite) GetFeed(feedId string) (*InternalFeed, error) {
 		return nil, queryErr
 	}
 	defer rows.Close()
-	var feed *InternalFeed
+	var feed *DatabaseFeed
 	if rows.Next() {
 		var scannedId string
 		var scannedFeedId string
+		var scannedTitle string
 		var scannedLastUpdate time.Time
 		var scannedIsUpdating bool
-		scanErr := rows.Scan(&scannedId, &scannedFeedId, &scannedLastUpdate, &scannedIsUpdating)
+		scanErr := rows.Scan(&scannedId, &scannedFeedId, &scannedTitle, &scannedLastUpdate, &scannedIsUpdating)
 		if scanErr != nil {
 			log.Printf("Failed to parse a row in DB for feed %v", feedId)
 		}
-		// TODO: We need to rename this to DbFeed and translate into a general feed, so we can enrich it with the name etc
 		// TODO: This currently sets the scannedFeedId as title, which is wrong
-		feed = NewInternalFeed(scannedId, scannedFeedId, scannedLastUpdate)
+		feed = NewDatabaseFeed(scannedFeedId, scannedTitle, scannedLastUpdate)
 	} else {
 		return nil, errors.New("No feed matched feed_id " + feedId)
 	}
@@ -220,7 +221,7 @@ func (sql *sqlite) GetPosts(feedId string) ([]DatabasePost, error) {
 		return nil, queryErr
 	}
 	defer rows.Close()
-	posts := make([]DatabasePost, limit)
+	posts := make([]DatabasePost, 0, limit)
 	for rows.Next() {
 		itErr := rows.Err()
 		if itErr != nil {

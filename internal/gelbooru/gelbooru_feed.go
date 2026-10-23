@@ -14,7 +14,7 @@ const GELBOORU_FEED_TYPE = "gelbooru:"
 type gelbooruFeed struct {
 	Slug        string   `json:"slug,omitempty"`
 	Tags        []string `json:"tags,omitempty"`
-	Title       string   `json:"feed-title,omitempty"`
+	Title       string   `json:"title,omitempty"`
 	MinScore    int      `json:"min-score,omitempty"`
 	persistence pers.Persistence
 }
@@ -27,7 +27,7 @@ func (feed *gelbooruFeed) InitFeed(persistence pers.Persistence) error {
 	feed.persistence = persistence
 
 	feedId := feed.feedId()
-	internalFeed := pers.NewInternalFeed(feedId, feed.Title, time.Now())
+	internalFeed := pers.NewDatabaseFeed(feedId, feed.Title, time.Now())
 	createErr := feed.persistence.Create(*internalFeed)
 	if createErr != nil {
 		return createErr
@@ -70,7 +70,6 @@ func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 		data[TAGS] = gp.Tags
 		data[CREATOR_NAME] = feed.Slug
 		data[CREATOR_ID] = strconv.Itoa(gp.CreatorId)
-		// TODO: Add/Remove data as it makes sense
 
 		parsedTime, parseErr := time.Parse(time.RubyDate, gp.CreatedAt)
 		if parseErr != nil {

@@ -6,24 +6,24 @@ import "sort"
 
 type inMemory struct {
 	cacheSize int
-	feeds     map[string]InternalFeed
+	feeds     map[string]DatabaseFeed
 	posts     map[string][]DatabasePost
 }
 
 func NewInMemory(cacheSize int) Persistence {
 	return &inMemory{
 		cacheSize: cacheSize,
-		feeds:     make(map[string]InternalFeed),
+		feeds:     make(map[string]DatabaseFeed),
 		posts:     make(map[string][]DatabasePost),
 	}
 }
 
-func (inMemory *inMemory) Create(feed InternalFeed) error {
+func (inMemory *inMemory) Create(feed DatabaseFeed) error {
 	inMemory.feeds[feed.Id] = feed
 	return nil
 }
 
-func (inMemory *inMemory) Delete(feed InternalFeed) error {
+func (inMemory *inMemory) Delete(feed DatabaseFeed) error {
 	delete(inMemory.feeds, feed.Id)
 	delete(inMemory.posts, feed.Id)
 	return nil
@@ -61,7 +61,7 @@ func (inMemory *inMemory) Close() {
 	}
 }
 
-func (inMemory *inMemory) GetFeed(feedId string) (*InternalFeed, error) {
+func (inMemory *inMemory) GetFeed(feedId string) (*DatabaseFeed, error) {
 	feed := inMemory.feeds[feedId]
 	return &feed, nil
 }

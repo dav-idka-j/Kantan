@@ -7,6 +7,7 @@ import (
 )
 
 type GelbooruPost struct {
+	id          string
 	title       string
 	link        string
 	description string
@@ -34,6 +35,7 @@ func NewGelbooruPost(post persistence.DatabasePost) persistence.FeedPost {
 	}
 
 	return &GelbooruPost{
+		id:          GELBOORU_FEED_TYPE + post.Id,
 		title:       title,
 		link:        "https://gelbooru.com/index.php?page=post&s=view&id=" + post.Id,
 		description: post.Data[TAGS],
@@ -42,6 +44,10 @@ func NewGelbooruPost(post persistence.DatabasePost) persistence.FeedPost {
 		authorEmail: "",
 		created:     post.CreatedAt,
 	}
+}
+
+func (gp *GelbooruPost) Id() string {
+	return gp.id
 }
 
 func (gp *GelbooruPost) Title() string {

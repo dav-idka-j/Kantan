@@ -3,6 +3,7 @@
 CREATE TABLE feeds (
     id INTEGER PRIMARY KEY,
     feed_id STRING NOT NULL,
+    title STRING NOT NULL,
     last_update DATETIME DEFAULT CURRENT_TIMESTAMP,
     is_updating BOOLEAN DEFAULT FALSE
 );

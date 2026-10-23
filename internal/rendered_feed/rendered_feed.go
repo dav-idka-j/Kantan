@@ -19,7 +19,7 @@ type renderedFeed struct {
 	feed *feeds.Feed
 }
 
-func NewRenderedFeed(feed persistence.InternalFeed, posts []persistence.FeedPost) RenderedFeed {
+func NewRenderedFeed(feed persistence.DatabaseFeed, posts []persistence.FeedPost) RenderedFeed {
 	now := time.Now()
 	f := &feeds.Feed{
 		Title:       feed.Title,
@@ -43,6 +43,7 @@ func NewRenderedFeed(feed persistence.InternalFeed, posts []persistence.FeedPost
 			Description: post.Description(),
 			Author:      &feeds.Author{Name: post.AuthorName(), Email: post.AuthorEmail()},
 			Created:     post.Created(),
+			Updated:     post.Created(),
 		}
 		f.Items = append(f.Items, item)
 	}

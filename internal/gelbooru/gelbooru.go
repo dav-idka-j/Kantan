@@ -153,7 +153,7 @@ func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 	return nil
 }
 
-func (g *gelbooru) GetFeed(feedId string) (*persistence.InternalFeed, error) {
+func (g *gelbooru) GetFeed(feedId string) (*persistence.DatabaseFeed, error) {
 	feed, getErr := g.persistence.GetFeed(feedId)
 	if getErr != nil {
 		return nil, getErr

@@ -14,7 +14,7 @@ const RULE34_FEED_TYPE = "rule34:"
 type rule34Feed struct {
 	Slug        string   `json:"slug,omitempty"`
 	Tags        []string `json:"tags,omitempty"`
-	Title       string   `json:"feed-title,omitempty"`
+	Title       string   `json:"title,omitempty"`
 	MinScore    int      `json:"min-score,omitempty"`
 	persistence pers.Persistence
 }
@@ -26,7 +26,7 @@ func (feed *rule34Feed) feedId() string {
 func (feed *rule34Feed) InitFeed(persistence pers.Persistence) error {
 	feed.persistence = persistence
 	feedId := feed.feedId()
-	internalFeed := pers.NewInternalFeed(feedId, feed.Title, time.Now())
+	internalFeed := pers.NewDatabaseFeed(feedId, feed.Title, time.Now())
 	createErr := feed.persistence.Create(*internalFeed)
 	if createErr != nil {
 		return createErr
