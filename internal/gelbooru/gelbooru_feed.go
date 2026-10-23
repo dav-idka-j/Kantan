@@ -12,22 +12,22 @@ const GELBOORU_FEED_TYPE = "gelbooru:"
 
 // TODO: Add tests
 type gelbooruFeed struct {
-	FeedSlug        string   `json:"feed-slug,omitempty"`
-	Tags            []string `json:"tags,omitempty"`
-	FeedDescription string   `json:"feed-description,omitempty"`
-	MinScore        int      `json:"min-score,omitempty"`
-	persistence     pers.Persistence
+	Slug        string   `json:"slug,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
+	Title       string   `json:"feed-title,omitempty"`
+	MinScore    int      `json:"min-score,omitempty"`
+	persistence pers.Persistence
 }
 
 func (feed *gelbooruFeed) feedId() string {
-	return GELBOORU_FEED_TYPE + feed.FeedSlug
+	return GELBOORU_FEED_TYPE + feed.Slug
 }
 
 func (feed *gelbooruFeed) InitFeed(persistence pers.Persistence) error {
 	feed.persistence = persistence
 
 	feedId := feed.feedId()
-	internalFeed := pers.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
+	internalFeed := pers.NewInternalFeed(feedId, feed.Title, time.Now())
 	createErr := feed.persistence.Create(*internalFeed)
 	if createErr != nil {
 		return createErr
@@ -56,7 +56,7 @@ func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 	request := NewGelbooruRequest(apiKey, userId, limit, tags)
 	response, reqErr := request.execute()
 	if reqErr != nil {
-		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.FeedDescription, reqErr)
+		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.Title, reqErr)
 		return
 	}
 
@@ -68,7 +68,7 @@ func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 		data[TITLE] = gp.Title
 		data[SAMPLE_URL] = gp.SampleUrl
 		data[TAGS] = gp.Tags
-		data[CREATOR_NAME] = feed.FeedSlug
+		data[CREATOR_NAME] = feed.Slug
 		data[CREATOR_ID] = strconv.Itoa(gp.CreatorId)
 		// TODO: Add/Remove data as it makes sense
 

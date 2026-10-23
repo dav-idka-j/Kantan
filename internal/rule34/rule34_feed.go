@@ -12,21 +12,21 @@ const RULE34_FEED_TYPE = "rule34:"
 
 // TODO: Add tests
 type rule34Feed struct {
-	FeedSlug        string   `json:"feed-slug,omitempty"`
-	Tags            []string `json:"tags,omitempty"`
-	FeedDescription string   `json:"feed-description,omitempty"`
-	MinScore        int      `json:"min-score,omitempty"`
-	persistence     pers.Persistence
+	Slug        string   `json:"slug,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
+	Title       string   `json:"feed-title,omitempty"`
+	MinScore    int      `json:"min-score,omitempty"`
+	persistence pers.Persistence
 }
 
 func (feed *rule34Feed) feedId() string {
-	return RULE34_FEED_TYPE + feed.FeedSlug
+	return RULE34_FEED_TYPE + feed.Slug
 }
 
 func (feed *rule34Feed) InitFeed(persistence pers.Persistence) error {
 	feed.persistence = persistence
 	feedId := feed.feedId()
-	internalFeed := pers.NewInternalFeed(feedId, feed.FeedDescription, time.Now())
+	internalFeed := pers.NewInternalFeed(feedId, feed.Title, time.Now())
 	createErr := feed.persistence.Create(*internalFeed)
 	if createErr != nil {
 		return createErr
@@ -54,7 +54,7 @@ func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 	request := NewRule34Request(apiKey, userId, limit, tags)
 	response, reqErr := request.execute()
 	if reqErr != nil {
-		log.Printf("[%s] Failed to fetch new posts from rule34 for feed: %v", feed.FeedDescription, reqErr)
+		log.Printf("[%s] Failed to fetch new posts from rule34 for feed: %v", feed.Title, reqErr)
 		return
 	}
 
@@ -66,7 +66,7 @@ func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 		data[TITLE] = strconv.Itoa(r34p.Id)
 		data[SAMPLE_URL] = r34p.SampleUrl
 		data[TAGS] = r34p.Tags
-		data[CREATOR_NAME] = feed.FeedSlug
+		data[CREATOR_NAME] = feed.Slug
 		data[CREATOR_ID] = r34p.Owner
 		// TODO: Add/Remove data as it makes sense
 		ip := pers.NewDatabasePost(

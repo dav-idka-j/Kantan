@@ -25,15 +25,16 @@ func title(post persistence.DatabasePost) string {
 }
 
 func NewRule34Post(post persistence.DatabasePost) persistence.FeedPost {
+	title := title(post)
 	var content string
 	if post.Data[SAMPLE_URL] != "" {
-		content = "<img src=\"" + post.Data[SAMPLE_URL] + "\" alt=\"post.Id\">"
+		content = "<h3>" + title + "</h3><br><img src=\"" + post.Data[SAMPLE_URL] + "\" alt=\"post.Id\"><p>" + post.Data[TAGS] + "</p>"
 	} else {
 		content = ""
 	}
 
 	return &Rule34Post{
-		title:       title(post),
+		title:       title,
 		link:        "https://rule34.xxx/index.php?page=post&s=view&id=" + post.Id,
 		description: post.Data[TAGS],
 		content:     content,

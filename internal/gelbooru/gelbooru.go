@@ -104,7 +104,7 @@ func (g *gelbooru) initFeeds(config *gelbooruConfig, persistence persistence.Per
 	for _, f := range config.Feeds {
 		initFeedErr := f.InitFeed(persistence)
 		if initFeedErr == nil {
-			g.feeds[f.FeedSlug] = f
+			g.feeds[f.Slug] = f
 		} else {
 			log.Printf("Failed to initiliaze feed: %v. %v", f, initFeedErr)
 		}
