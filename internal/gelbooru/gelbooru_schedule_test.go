@@ -7,68 +7,16 @@ import (
 
 	"nihas101.de/kantan/internal/common"
 	"nihas101.de/kantan/internal/scheduler"
+	"nihas101.de/kantan/internal/testutil"
 )
-
-type fakeJob struct {
-	rateLimitKey string
-	runCalls     int
-	lastContext  context.Context
-}
-
-func (j *fakeJob) Run(ctx context.Context) {
-	j.runCalls++
-	j.lastContext = ctx
-}
-
-func (j *fakeJob) RateLimitKey() string {
-	return j.rateLimitKey
-}
-
-type fakeScheduler struct {
-	started bool
-	ctx     context.Context
-}
-
-func (s *fakeScheduler) Start(ctx context.Context) {
-	s.started = true
-	s.ctx = ctx
-}
-
-type fakeRateLimiter struct {
-	setLimitCalls []setLimitCall
-	err           error
-	doCalls       int
-}
-
-type setLimitCall struct {
-	key   string
-	limit int
-}
-
-func (r *fakeRateLimiter) SetLimit(key string, limit int) error {
-	r.setLimitCalls = append(r.setLimitCalls, setLimitCall{
-		key:   key,
-		limit: limit,
-	})
-
-	return r.err
-}
-
-func (r *fakeRateLimiter) Do(
-	ctx context.Context,
-	job scheduler.Job,
-) error {
-	r.doCalls++
-	return nil
-}
 
 func TestGelbooruScheduleFeeds(t *testing.T) {
 	ctx := context.Background()
-	rateLimiter := &fakeRateLimiter{}
+	rateLimiter := &testutil.FakeRateLimiter{}
 
 	var fetcherCalls int
 	var receivedJobs []scheduler.Job
-	var fakeSched fakeScheduler
+	var fakeSched testutil.FakeScheduler
 
 	g := &gelbooru{
 		apiKey:     "test-key",
@@ -88,8 +36,8 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 		) scheduler.Job {
 			fetcherCalls++
 
-			return &fakeJob{
-				rateLimitKey: rateLimitKey,
+			return &testutil.FakeJob{
+				RateLimitKeyValue: rateLimitKey,
 			}
 		},
 
@@ -116,34 +64,34 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 		t.Errorf("scheduler jobs = %d; want 2", len(receivedJobs))
 	}
 
-	if !fakeSched.started {
+	if !fakeSched.Started {
 		t.Error("scheduler was not started")
 	}
 
-	if len(rateLimiter.setLimitCalls) != 1 {
+	if len(rateLimiter.SetLimitCalls) != 1 {
 		t.Fatalf(
 			"SetLimit calls = %d; want 1",
-			len(rateLimiter.setLimitCalls),
+			len(rateLimiter.SetLimitCalls),
 		)
 	}
 
-	call := rateLimiter.setLimitCalls[0]
+	call := rateLimiter.SetLimitCalls[0]
 
-	if call.key != GELBOORU_FEED_TYPE {
-		t.Errorf("SetLimit key = %q; want %q", call.key, GELBOORU_FEED_TYPE)
+	if call.Key != GELBOORU_FEED_TYPE {
+		t.Errorf("SetLimit key = %q; want %q", call.Key, GELBOORU_FEED_TYPE)
 	}
 
-	if call.limit != 5 {
-		t.Errorf("SetLimit limit = %d; want 5", call.limit)
+	if call.Limit != 5 {
+		t.Errorf("SetLimit limit = %d; want 5", call.Limit)
 	}
 }
 
 func TestGelbooruNotScheduledWhenNoFeeds(t *testing.T) {
 	ctx := context.Background()
-	rateLimiter := &fakeRateLimiter{}
+	rateLimiter := &testutil.FakeRateLimiter{}
 
 	var fetcherCalls int
-	var fakeSched fakeScheduler
+	var fakeSched testutil.FakeScheduler
 
 	g := &gelbooru{
 		apiKey:     "test-key",
@@ -160,8 +108,8 @@ func TestGelbooruNotScheduledWhenNoFeeds(t *testing.T) {
 		) scheduler.Job {
 			fetcherCalls++
 
-			return &fakeJob{
-				rateLimitKey: rateLimitKey,
+			return &testutil.FakeJob{
+				RateLimitKeyValue: rateLimitKey,
 			}
 		},
 
@@ -179,7 +127,7 @@ func TestGelbooruNotScheduledWhenNoFeeds(t *testing.T) {
 		t.Fatalf("ScheduleFeeds() returned an error: %v", err)
 	}
 
-	if fakeSched.started {
+	if fakeSched.Started {
 		t.Error("scheduler was started without any feeds")
 	}
 }

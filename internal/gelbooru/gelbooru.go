@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"log"
-	"os"
 	"time"
 
 	"nihas101.de/kantan/internal/common"
@@ -17,10 +16,9 @@ type gelbooru struct {
 	userId         string
 	updateInterval time.Duration // TODO: Unused?
 	fetchLimit     int           // Number of posts to fetch from Gelbooru
-	configLocation string
 	feeds          map[string]common.Feed
 	persistence    persistence.Persistence
-	// Dependency injection
+	configReader   common.ConfigReader
 	newFeedFetcher common.FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
 }
@@ -32,15 +30,32 @@ func NewGelbooru(
 	updateInterval time.Duration,
 	persistence persistence.Persistence,
 ) common.FeedSource {
+	return NewGelbooruWithConfigReader(
+		apiKey,
+		userId,
+		fetchLimit,
+		updateInterval,
+		persistence,
+		common.NewFileConfigReader("./configs/gelbooru.json"),
+	)
+}
+
+func NewGelbooruWithConfigReader(
+	apiKey string,
+	userId string,
+	fetchLimit int,
+	updateInterval time.Duration,
+	persistence persistence.Persistence,
+	configReader common.ConfigReader,
+) common.FeedSource {
 	gelbooru := &gelbooru{
 		apiKey:         apiKey,
 		userId:         userId,
 		fetchLimit:     fetchLimit,
 		updateInterval: updateInterval,
-		configLocation: "./configs/gelbooru.json",
 		feeds:          make(map[string]common.Feed),
 		persistence:    persistence,
-
+		configReader:   configReader,
 		newFeedFetcher: func(
 			feed common.Feed,
 			apiKey string,
@@ -85,16 +100,11 @@ type gelbooruConfig struct {
 	Feeds []gelbooruFeed `json:"feeds,omitempty"`
 }
 
-func (g *gelbooru) parseGelbooruConfig(configPath string) (*gelbooruConfig, error) {
-	data, readFileErr := os.ReadFile(configPath)
-	if readFileErr != nil {
-		return nil, readFileErr
-	}
-
+func (g *gelbooru) parseGelbooruConfig(data []byte) (*gelbooruConfig, error) {
 	var gc gelbooruConfig
-	unmashalErr := json.Unmarshal([]byte(data), &gc)
-	if unmashalErr != nil {
-		return nil, unmashalErr
+	unmarshalErr := json.Unmarshal(data, &gc)
+	if unmarshalErr != nil {
+		return nil, unmarshalErr
 	}
 
 	return &gc, nil
@@ -120,9 +130,15 @@ func (g *gelbooru) deleteStaleFeeds(config *gelbooruConfig, persistence persiste
 }
 
 func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
-	gelbooruConfig, gelbooruFeedErr := g.parseGelbooruConfig(g.configLocation)
+	data, readErr := g.configReader.ReadConfig()
+	if readErr != nil {
+		log.Printf("Failed to read gelbooru config: %v", readErr)
+		return readErr
+	}
+
+	gelbooruConfig, gelbooruFeedErr := g.parseGelbooruConfig(data)
 	if gelbooruFeedErr != nil {
-		log.Printf("Failed to parse gelbooru config (%s): %v", g.configLocation, gelbooruFeedErr)
+		log.Printf("Failed to parse gelbooru config: %v", gelbooruFeedErr)
 		return gelbooruFeedErr
 	}
 

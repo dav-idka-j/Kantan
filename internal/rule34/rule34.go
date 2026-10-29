@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"log"
-	"os"
 	"time"
 
 	"nihas101.de/kantan/internal/common"
@@ -17,10 +16,9 @@ type rule34 struct {
 	userId         string
 	updateInterval time.Duration // TODO: Unused?
 	fetchLimit     int           // Number of posts to fetch from Rule34
-	configLocation string
 	feeds          map[string]common.Feed
 	persistence    persistence.Persistence
-	// Dependency injection
+	configReader   common.ConfigReader
 	newFeedFetcher common.FeedFetcherFactory
 	newScheduler   scheduler.SchedulerFactory
 }
@@ -32,15 +30,32 @@ func NewRule34(
 	updateIntervalMinutes time.Duration,
 	persistence persistence.Persistence,
 ) common.FeedSource {
+	return NewRule34WithConfigReader(
+		apiKey,
+		userId,
+		fetchLimit,
+		updateIntervalMinutes,
+		persistence,
+		common.NewFileConfigReader("./configs/rule34.json"),
+	)
+}
+
+func NewRule34WithConfigReader(
+	apiKey string,
+	userId string,
+	fetchLimit int,
+	updateIntervalMinutes time.Duration,
+	persistence persistence.Persistence,
+	configReader common.ConfigReader,
+) common.FeedSource {
 	r34 := &rule34{
 		apiKey:         apiKey,
 		userId:         userId,
 		fetchLimit:     fetchLimit,
 		updateInterval: updateIntervalMinutes,
-		configLocation: "./configs/rule34.json",
 		feeds:          make(map[string]common.Feed),
 		persistence:    persistence,
-
+		configReader:   configReader,
 		newFeedFetcher: func(
 			feed common.Feed,
 			apiKey string,
@@ -85,16 +100,11 @@ type rule34Config struct {
 	Feeds []rule34Feed `json:"feeds,omitempty"`
 }
 
-func (r34 *rule34) parseRule34Config(configPath string) (*rule34Config, error) {
-	data, readFileErr := os.ReadFile(configPath)
-	if readFileErr != nil {
-		return nil, readFileErr
-	}
-
+func (r34 *rule34) parseRule34Config(data []byte) (*rule34Config, error) {
 	var r34c rule34Config
-	unmashalErr := json.Unmarshal([]byte(data), &r34c)
-	if unmashalErr != nil {
-		return nil, unmashalErr
+	unmarshalErr := json.Unmarshal(data, &r34c)
+	if unmarshalErr != nil {
+		return nil, unmarshalErr
 	}
 
 	return &r34c, nil
@@ -120,9 +130,15 @@ func (r34 *rule34) deleteStaleFeeds(config *rule34Config, persistence persistenc
 }
 
 func (r34 *rule34) parseFeeds(persistence persistence.Persistence) error {
-	rule34Config, r34FeedErr := r34.parseRule34Config(r34.configLocation)
+	data, readErr := r34.configReader.ReadConfig()
+	if readErr != nil {
+		log.Printf("Failed to read Rule34 config: %v", readErr)
+		return readErr
+	}
+
+	rule34Config, r34FeedErr := r34.parseRule34Config(data)
 	if r34FeedErr != nil {
-		log.Printf("Failed to parse Rule34 config (%s): %v", r34.configLocation, r34FeedErr)
+		log.Printf("Failed to parse Rule34 config: %v", r34FeedErr)
 		return r34FeedErr
 	}
 
