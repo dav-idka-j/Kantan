@@ -54,8 +54,6 @@ func (sql *sqlite) Create(feed DatabaseFeed) error {
 	}
 	defer tx.Rollback() // harmless after Commit()
 
-	log.Printf("Creating Feed %s, %v, %v", feed.Id, time.Now(), false)
-
 	// TODO: Do we need the last_update and is_updating?
 	// last_update could be useful for the frontend
 	_, execErr := tx.Exec(`
@@ -97,7 +95,7 @@ func (sql *sqlite) Delete(feed DatabaseFeed) error {
 }
 
 func (sql *sqlite) DeleteStaleFeeds(sourceKey string, activeFeedIds []string) error {
-	log.Printf("Deleting stale feeds... (%v)", activeFeedIds) // TODO: Replace with proper logging
+	log.Printf("Deleting stale feeds...")
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr

@@ -150,7 +150,7 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 
 func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error {
 	jobs := make([]scheduler.Job, 0, len(g.feeds))
-	limitErr := rateLimiter.SetLimit(GELBOORU_FEED_TYPE, 5) // TODO: Check if this is the correct limit
+	limitErr := rateLimiter.SetLimit(GELBOORU_FEED_TYPE, 2) // TODO: Check if this is the correct limit
 	if limitErr != nil {
 		return limitErr
 	}

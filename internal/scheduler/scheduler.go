@@ -40,7 +40,6 @@ func (s *scheduler) runJobs(ctx context.Context) {
 			log.Printf("scheduler: job is nil, skipping...")
 			continue
 		}
-		log.Printf("scheduler: Starting job with rlk %s", job.RateLimitKey()) // TODO: Don't use rlk here, instead make it so jobs have a unique id
 		err := s.rateLimiter.Do(ctx, job)
 		if err != nil {
 			log.Printf("scheduler: Failed to schedule job %s - %v", job.RateLimitKey(), err) // TODO: Don't use rlk here, instead make it so jobs have a unique id

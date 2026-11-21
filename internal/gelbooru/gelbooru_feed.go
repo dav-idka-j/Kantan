@@ -43,6 +43,7 @@ var CREATOR_NAME string = "Creator"
 var CREATOR_ID string = "CreatorId"
 
 func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
+	log.Printf("Fetching: %v", feed.Slug)
 	var tags []string
 	tags = append(tags, feed.Tags[:]...)
 
