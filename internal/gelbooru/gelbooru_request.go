@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -15,29 +16,43 @@ type GelbooruRequest interface {
 }
 
 type gelbooruRequest struct {
-	url string
+	url *url.URL
 }
 
-func NewGelbooruRequest(apiKey string, userId string, limit int, tags []string) GelbooruRequest {
-	return &gelbooruRequest{
-		url: sourceUrl(apiKey, userId, limit, tags),
+func NewGelbooruRequest(apiKey string, userId string, limit int, tags []string) (GelbooruRequest, error) {
+	url, urlErr := sourceUrl(apiKey, userId, limit, tags)
+	if urlErr != nil {
+		return nil, urlErr
 	}
+
+	return &gelbooruRequest{url: url}, nil
 }
 
-func sourceUrl(apiKey string, userId string, limit int, tags []string) string {
-	joinedTags := strings.Join(tags, " ") // TODO: Check if the standard library does url encoding for us
+func sourceUrl(apiKey string, userId string, limit int, tags []string) (*url.URL, error) {
+	url, urlErr := url.Parse("https://gelbooru.com/index.php")
+	if urlErr != nil {
+		return nil, urlErr
+	}
 
-	url := "https://gelbooru.com/index.php?page=dapi&s=post&q=index&json=1&tags=" + joinedTags + "&limit=" + strconv.Itoa(limit)
-
+	q := url.Query()
+	q.Set("page", "dapi")
+	q.Set("s", "post")
+	q.Set("q", "index")
+	q.Set("json", "1")
+	q.Set("limit", strconv.Itoa(limit))
+	joinedTags := strings.Join(tags, " ")
+	q.Set("tags", joinedTags)
 	if apiKey != "" && userId != "" {
-		url += "&user_id=" + userId + "&api_key=" + apiKey
+		q.Set("user_id", userId)
+		q.Set("api_key", apiKey)
 	}
+	url.RawQuery = q.Encode()
 
-	return url
+	return url, nil
 }
 
 func (request *gelbooruRequest) execute() (*GelbooruResponse, error) {
-	response, httpErr := http.Get(request.url)
+	response, httpErr := http.Get(request.url.String())
 	if httpErr != nil {
 		return nil, httpErr
 	}

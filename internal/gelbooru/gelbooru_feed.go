@@ -60,13 +60,17 @@ func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 	tags = append(tags, feed.Tags[:]...)
 
 	if feed.MinScore > 0 {
-		// TODO: This triggers a cloudflare challange
+		// TODO: This triggers a cloudflare challenge
 		tags = append(tags, "score:>"+strconv.Itoa(feed.MinScore))
 	}
 
 	// TODO: Add tags to exclude
 
-	request := NewGelbooruRequest(apiKey, userId, limit, tags)
+	request, reqBuildErr := NewGelbooruRequest(apiKey, userId, limit, tags)
+	if reqBuildErr != nil {
+		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.Title, reqBuildErr)
+		return
+	}
 	response, reqErr := request.execute()
 	if reqErr != nil {
 		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.Title, reqErr)

@@ -2,7 +2,6 @@ package rule34
 
 import (
 	"context"
-	"log"
 
 	"nihas101.de/kantan/internal/common"
 )
@@ -41,7 +40,6 @@ func NewRule34FeedFetcher(
 
 func (r34ff *rule34FeedFetcher) Run(ctx context.Context) {
 	// TODO: Propagate the context to the request call
-	log.Printf("Triggered fetch")
 	r34ff.feed.FetchPosts(r34ff.apiKey, r34ff.userId, r34ff.fetchLimit)
 }
 

@@ -64,7 +64,11 @@ func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 
 	// TODO: Add tags to exclude
 
-	request := NewRule34Request(apiKey, userId, limit, tags)
+	request, reqBuildErr := NewRule34Request(apiKey, userId, limit, tags)
+	if reqBuildErr != nil {
+		log.Printf("[%s] Failed to fetch new posts from rule34 for feed: %v", feed.Title, reqBuildErr)
+		return
+	}
 	response, reqErr := request.execute()
 	if reqErr != nil {
 		log.Printf("[%s] Failed to fetch new posts from rule34 for feed: %v", feed.Title, reqErr)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -15,27 +16,43 @@ type Rule34Request interface {
 }
 
 type rule34Request struct {
-	url string
+	url *url.URL
 }
 
-func NewRule34Request(apiKey string, userId string, limit int, tags []string) Rule34Request {
-	return &rule34Request{
-		url: sourceUrl(apiKey, userId, limit, tags),
+func NewRule34Request(apiKey string, userId string, limit int, tags []string) (Rule34Request, error) {
+	url, urlErr := sourceUrl(apiKey, userId, limit, tags)
+	if urlErr != nil {
+		return nil, urlErr
 	}
+
+	return &rule34Request{url: url}, nil
 }
 
-func sourceUrl(apiKey string, userId string, limit int, tags []string) string {
-	joinedTags := strings.Join(tags, " ") // TODO: Check if the standard library does url encoding for us
-	url := "https://api.rule34.xxx/index.php?page=dapi&s=post&q=index&json=1&tags=" + joinedTags + "&limit=" + strconv.Itoa(limit)
+func sourceUrl(apiKey string, userId string, limit int, tags []string) (*url.URL, error) {
+	url, urlErr := url.Parse("https://api.rule34.xxx/index.php")
+	if urlErr != nil {
+		return nil, urlErr
+	}
+
+	q := url.Query()
+	q.Set("page", "dapi")
+	q.Set("s", "post")
+	q.Set("q", "index")
+	q.Set("json", "1")
+	q.Set("limit", strconv.Itoa(limit))
+	joinedTags := strings.Join(tags, " ")
+	q.Set("tags", joinedTags)
 	if apiKey != "" && userId != "" {
-		url += "&user_id=" + userId + "&api_key=" + apiKey
+		q.Set("user_id", userId)
+		q.Set("api_key", apiKey)
 	}
+	url.RawQuery = q.Encode()
 
-	return url
+	return url, nil
 }
 
 func (request *rule34Request) execute() (*Rule34Response, error) {
-	response, httpErr := http.Get(request.url)
+	response, httpErr := http.Get(request.url.String())
 	if httpErr != nil {
 		return nil, httpErr
 	}
