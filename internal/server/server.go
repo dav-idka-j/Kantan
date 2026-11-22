@@ -37,6 +37,7 @@ func (server *feedServer) Start() {
 	defer server.feedServerConfig.Close()
 
 	limiter := scheduler.NewRateLimiter(server.workerPool)
+	defer limiter.Close()
 
 	for _, source := range server.feedServerConfig.Registry.GetSources() {
 		go source.ScheduleFeeds(limiter, context.Background())

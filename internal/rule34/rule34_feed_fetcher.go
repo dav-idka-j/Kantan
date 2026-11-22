@@ -8,7 +8,7 @@ import (
 
 // TODO: Add tests
 
-// TODO: Can be extrected to commons
+// TODO: Can be extracted to commons
 type Rule34FeedFetcher interface {
 	Run(ctx context.Context)
 	RateLimitKey() string

@@ -121,6 +121,10 @@ func (r *FakeRateLimiter) Do(ctx context.Context, job scheduler.Job) error {
 	return nil
 }
 
+func (r *FakeRateLimiter) Close() {
+	return
+}
+
 // Test double for common.ConfigReader.
 type MockConfigReader struct {
 	Data []byte

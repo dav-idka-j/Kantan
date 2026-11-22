@@ -15,6 +15,7 @@ import (
 type RateLimiter interface {
 	SetLimit(key string, limit int) error
 	Do(ctx context.Context, job Job) error
+	Close()
 }
 
 type rateLimiter struct {
@@ -79,4 +80,6 @@ func (rl *rateLimiter) Do(ctx context.Context, job Job) error {
 	return nil
 }
 
-// TODO: Stop the workerPool when the rate limiter is destroyed
+func (rl *rateLimiter) Close() {
+	rl.workerPool.StopAndWait()
+}
