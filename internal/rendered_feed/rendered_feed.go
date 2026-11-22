@@ -23,10 +23,10 @@ func NewRenderedFeed(feed persistence.DatabaseFeed, posts []persistence.FeedPost
 	now := time.Now()
 	f := &feeds.Feed{
 		Title:       feed.Title,
-		Link:        &feeds.Link{Href: feed.Link},                                  // TODO. e.g. "http://jmoiron.net/blog"
-		Description: feed.Description,                                              // TODO
-		Author:      &feeds.Author{Name: feed.AuthorName, Email: feed.AuthorEmail}, // TODO
-		Created:     now,                                                           // TODO? What are the semantics of this field
+		Link:        &feeds.Link{Href: feed.Link},
+		Description: feed.Description,
+		Author:      &feeds.Author{Name: feed.AuthorName, Email: feed.AuthorEmail},
+		Created:     now,
 		Image: &feeds.Image{
 			Url:   feed.ImageUrl,
 			Title: feed.Title + " Logo",

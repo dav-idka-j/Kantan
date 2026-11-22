@@ -1,6 +1,7 @@
 package persistence
 
 import (
+	"context"
 	"database/sql"
 	"embed"
 	"encoding/json"
@@ -24,7 +25,7 @@ type sqlite struct {
 	cacheSize   int
 }
 
-func NewSqlite(dataBaseUrl string, cacheSize int) Persistence {
+func NewSqlite(dataBaseUrl string, cacheSize int, ctx context.Context) Persistence {
 	dataBaseFilePath := strings.TrimPrefix(dataBaseUrl, "sqlite://")
 	db, err := sql.Open("sqlite3", dataBaseFilePath)
 	if err != nil {
@@ -44,7 +45,39 @@ func NewSqlite(dataBaseUrl string, cacheSize int) Persistence {
 		databaseUrl: dataBaseUrl,
 		cacheSize:   cacheSize,
 	}
+	sqlite.startOptimizer(ctx)
 	return sqlite
+}
+
+func (sql *sqlite) startOptimizer(ctx context.Context) {
+	_, optErr := sql.db.Exec("PRAGMA optimize=0x10002")
+	if optErr != nil {
+		log.Printf("Failed to run PRAGMA optimize=0x10002: %v", optErr)
+	}
+
+	_, fkErr := sql.db.Exec("PRAGMA foreign_keys = ON")
+	if fkErr != nil {
+		log.Printf("Failed to activate foreign keys: %v", fkErr)
+	}
+
+	ticker := time.NewTicker(4 * time.Hour)
+	go func() {
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ticker.C:
+				if _, err := sql.db.Exec("PRAGMA optimize"); err != nil {
+					log.Printf("sqlite PRAGMA optimize failed: %v", err)
+				}
+				if _, err := sql.db.Exec("VACUUM;"); err != nil {
+					log.Printf("sqlite VACCUM failed: %v", err)
+				}
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
 }
 
 func (sql *sqlite) Create(feed DatabaseFeed) error {
@@ -54,8 +87,6 @@ func (sql *sqlite) Create(feed DatabaseFeed) error {
 	}
 	defer tx.Rollback() // harmless after Commit()
 
-	// TODO: Do we need the last_update and is_updating?
-	// last_update could be useful for the frontend
 	_, execErr := tx.Exec(`
 		INSERT INTO feeds (feed_id, title, last_update, is_updating)
 		VALUES (?, ?, ?, ?)

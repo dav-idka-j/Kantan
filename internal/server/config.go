@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"log"
 	"os"
 	"strconv"
@@ -43,7 +44,7 @@ func LoadFromEnvFile() *FeedServerConfig {
 		parsedUpdateInterval = time.Minute * 5
 	}
 
-	persistence := persistence()
+	persistence := persistence(context.Background())
 	registry := common.NewRegistry()
 
 	gelbooru := gelbooru(persistence, parsedUpdateInterval)
@@ -85,7 +86,7 @@ func getInt(key string, fallback int) int {
 	}
 }
 
-func persistence() persist.Persistence {
+func persistence(ctx context.Context) persist.Persistence {
 	dataBaseUrl := getString("DATABASE_URL", "")
 	cacheSize := getInt("ARTIST_CACHE_SIZE", 200)
 
@@ -94,7 +95,7 @@ func persistence() persist.Persistence {
 		return persist.NewInMemory(cacheSize)
 	} else {
 		log.Print("Using sqlite cache")
-		return persist.NewSqlite(dataBaseUrl, cacheSize)
+		return persist.NewSqlite(dataBaseUrl, cacheSize, ctx)
 	}
 }
 
