@@ -42,8 +42,20 @@ var TAGS string = "Tags"
 var CREATOR_NAME string = "Creator"
 var CREATOR_ID string = "CreatorId"
 
+func (feed gelbooruFeed) FeedTitle() string {
+	return feed.Title
+}
+
+func (feed gelbooruFeed) FeedText() string {
+	return feed.Title
+}
+
+func (feed gelbooruFeed) FeedSlug() string {
+	return feed.Slug
+}
+
 func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
-	log.Printf("Fetching: %v", feed.Slug)
+	log.Printf("[gelbooru] Fetching: %v", feed.Slug)
 	var tags []string
 	tags = append(tags, feed.Tags[:]...)
 

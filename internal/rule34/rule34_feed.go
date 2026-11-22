@@ -41,7 +41,20 @@ var TAGS string = "Tags"
 var CREATOR_NAME string = "Creator"
 var CREATOR_ID string = "CreatorId"
 
+func (feed rule34Feed) FeedTitle() string {
+	return feed.Title
+}
+
+func (feed rule34Feed) FeedText() string {
+	return feed.Title
+}
+
+func (feed rule34Feed) FeedSlug() string {
+	return feed.Slug
+}
+
 func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
+	log.Printf("[rule34] Fetching: %v", feed.Slug)
 	var tags []string
 	tags = append(tags, feed.Tags[:]...)
 

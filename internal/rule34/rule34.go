@@ -150,7 +150,7 @@ func (r34 *rule34) parseFeeds(persistence persistence.Persistence) error {
 
 func (r34 *rule34) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error {
 	jobs := make([]scheduler.Job, 0, len(r34.feeds))
-	limitErr := rateLimiter.SetLimit(RULE34_FEED_TYPE, 5) // TODO: Check if this is the correct limit
+	limitErr := rateLimiter.SetLimit(RULE34_FEED_TYPE, 2) // TODO: Make this configurable in rule34.json
 	if limitErr != nil {
 		return limitErr
 	}
@@ -167,6 +167,14 @@ func (r34 *rule34) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 		log.Print("No feeds configured for Rule34") // TODO: Use a proper logging framework
 	}
 	return nil
+}
+
+func (r34 *rule34) GetFeeds() []common.Feed {
+	var feeds []common.Feed
+	for _, feed := range r34.feeds {
+		feeds = append(feeds, feed)
+	}
+	return feeds
 }
 
 func (r34 *rule34) GetFeed(feedId string) (*persistence.DatabaseFeed, error) {

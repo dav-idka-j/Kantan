@@ -81,8 +81,8 @@ func TestGelbooruScheduleFeeds(t *testing.T) {
 		t.Errorf("SetLimit key = %q; want %q", call.Key, GELBOORU_FEED_TYPE)
 	}
 
-	if call.Limit != 5 {
-		t.Errorf("SetLimit limit = %d; want 5", call.Limit)
+	if call.Limit != 2 {
+		t.Errorf("SetLimit limit = %d; want 2", call.Limit)
 	}
 }
 

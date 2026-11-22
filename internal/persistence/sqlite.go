@@ -95,7 +95,7 @@ func (sql *sqlite) Delete(feed DatabaseFeed) error {
 }
 
 func (sql *sqlite) DeleteStaleFeeds(sourceKey string, activeFeedIds []string) error {
-	log.Printf("Deleting stale feeds...")
+	log.Printf("Deleting stale feeds for %v...", sourceKey)
 	tx, beginErr := sql.db.Begin()
 	if beginErr != nil {
 		return beginErr

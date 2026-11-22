@@ -38,7 +38,7 @@ func (server *feedServer) Start() {
 
 	limiter := scheduler.NewRateLimiter(server.workerPool)
 
-	for _, source := range server.feedServerConfig.Registry.Sources() {
+	for _, source := range server.feedServerConfig.Registry.GetSources() {
 		go source.ScheduleFeeds(limiter, context.Background())
 	}
 
@@ -46,7 +46,13 @@ func (server *feedServer) Start() {
 	baseUrl := server.feedServerConfig.baseUrl
 	mux := http.NewServeMux()
 
-	// TODO: Add a handler for simple frontend
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		server.baseHandler(w, r)
+	})
+
+	mux.HandleFunc("GET /opml", func(w http.ResponseWriter, r *http.Request) {
+		server.opmlHandler(w, r)
+	})
 
 	mux.HandleFunc("GET /rss/{source}/{name}", func(w http.ResponseWriter, r *http.Request) {
 		server.rssHandler(w, r)
@@ -63,6 +69,24 @@ var CONTENT_TYPE = "Content-Type"
 var CACHE_CONTROL = "Cache-Control"
 var RSS_FEED_MIME_TYPE = "application/rss+xml; charset=utf-8"
 var ATOM_FEED_MIME_TYPE = "application/atom+xml; charset=utf-8"
+
+func (server *feedServer) baseHandler(w http.ResponseWriter, r *http.Request) {
+	html := NewHtmlRenderer(
+		server.feedServerConfig.baseUrl,
+		server.feedServerConfig.port,
+		server.feedServerConfig.Registry.GetSources(),
+	)
+	html.RenderBase(w, r)
+}
+
+func (server *feedServer) opmlHandler(w http.ResponseWriter, r *http.Request) {
+	html := NewOpmlRenderer(
+		server.feedServerConfig.baseUrl,
+		server.feedServerConfig.port,
+		server.feedServerConfig.Registry.GetSources(),
+	)
+	html.RenderOpml(w, r)
+}
 
 func (server *feedServer) rssHandler(w http.ResponseWriter, r *http.Request) {
 	feed := server.getPosts(w, r)

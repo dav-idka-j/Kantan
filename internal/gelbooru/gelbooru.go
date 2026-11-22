@@ -150,7 +150,7 @@ func (g *gelbooru) parseFeeds(persistence persistence.Persistence) error {
 
 func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.Context) error {
 	jobs := make([]scheduler.Job, 0, len(g.feeds))
-	limitErr := rateLimiter.SetLimit(GELBOORU_FEED_TYPE, 2) // TODO: Check if this is the correct limit
+	limitErr := rateLimiter.SetLimit(GELBOORU_FEED_TYPE, 2) // TODO: Make this configurable in gelbooru.json
 	if limitErr != nil {
 		return limitErr
 	}
@@ -167,6 +167,14 @@ func (g *gelbooru) ScheduleFeeds(rateLimiter scheduler.RateLimiter, ctx context.
 		log.Print("No feeds configured for Gelbooru") // TODO: Use a proper logging framework
 	}
 	return nil
+}
+
+func (g *gelbooru) GetFeeds() []common.Feed {
+	var feeds []common.Feed
+	for _, feed := range g.feeds {
+		feeds = append(feeds, feed)
+	}
+	return feeds
 }
 
 func (g *gelbooru) GetFeed(feedId string) (*persistence.DatabaseFeed, error) {
