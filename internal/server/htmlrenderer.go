@@ -36,7 +36,7 @@ func NewHtmlRenderer(
 }
 
 func (bh *HtmlRenderer) RenderBase(w http.ResponseWriter, r *http.Request) {
-	// TODO: Add info on last update etc.
+	// TODO: Add info on last feed update, last time requested etc.
 	// TODO: Split by source
 	var page = template.Must(template.New("page").Parse(`
 	<!doctype html>

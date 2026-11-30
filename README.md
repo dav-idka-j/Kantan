@@ -15,3 +15,15 @@ Run tests via:
 ```bash
 go test ./...
 ```
+
+## Running with Podman Compose
+
+```bash
+# Get the app user’s numeric IDs
+podman compose run --rm --entrypoint sh kantan -c 'id'
+```
+
+```bash
+# Then use those IDs to change ownership of the host directory in Podman's user namespace
+podman unshare chown -R <uid>:<gid> ./data
+```

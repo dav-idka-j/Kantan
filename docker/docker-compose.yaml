@@ -5,7 +5,8 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      - "24454:24454"
+      - "24455:24455"
     volumes:
+      - ./.env:/home/kantan/app/.env:ro # TODO: Read from env variables instead of requiring a file
       - ./configs:/home/kantan/app/configs:ro
       - ./data:/home/kantan/app/data
