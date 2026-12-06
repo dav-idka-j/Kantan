@@ -19,6 +19,7 @@ type rule34Feed struct {
 	MinScore       int      `json:"min-score,omitempty"`
 	persistence    pers.Persistence
 	circuitbreaker *common.Circuitbreaker[*Rule34Response]
+	requestFactory Rule34RequestFactory
 }
 
 func (feed *rule34Feed) feedId() string {
@@ -29,9 +30,11 @@ func (feed *rule34Feed) feedId() string {
 func (feed *rule34Feed) InitFeed(
 	persistence pers.Persistence,
 	circuitbreaker *common.Circuitbreaker[*Rule34Response],
+	requestFactory Rule34RequestFactory,
 ) error {
 	feed.persistence = persistence
 	feed.circuitbreaker = circuitbreaker
+	feed.requestFactory = requestFactory
 
 	feedId := feed.feedId()
 	internalFeed := pers.NewDatabaseFeed(feedId, feed.Title, time.Now())
@@ -72,7 +75,7 @@ func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 
 	// TODO: Add tags to exclude
 
-	request, reqBuildErr := NewRule34Request(apiKey, userId, limit, tags)
+	request, reqBuildErr := feed.requestFactory.NewRequest(apiKey, userId, limit, tags)
 	if reqBuildErr != nil {
 		log.Printf("[%s] Failed to fetch new posts from rule34 for feed: %v", feed.Title, reqBuildErr)
 		return

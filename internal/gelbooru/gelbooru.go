@@ -113,7 +113,7 @@ func (g *gelbooru) parseGelbooruConfig(data []byte) (*gelbooruConfig, error) {
 func (g *gelbooru) initFeeds(config *gelbooruConfig, persistence persistence.Persistence) {
 	cb := common.NewCB[*GelbooruResponse]("gelbooru")
 	for _, f := range config.Feeds {
-		initFeedErr := f.InitFeed(persistence, cb)
+		initFeedErr := f.InitFeed(persistence, cb, &gelbooruRequestFactory{})
 		if initFeedErr == nil {
 			g.feeds[f.Slug] = f
 		} else {

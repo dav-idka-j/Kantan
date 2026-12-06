@@ -15,6 +15,16 @@ type GelbooruRequest interface {
 	execute() (*GelbooruResponse, error)
 }
 
+type GelbooruRequestFactory interface {
+	NewRequest(apiKey string, userId string, limit int, tags []string) (GelbooruRequest, error)
+}
+
+type gelbooruRequestFactory struct{}
+
+func (f *gelbooruRequestFactory) NewRequest(apiKey string, userId string, limit int, tags []string) (GelbooruRequest, error) {
+	return NewGelbooruRequest(apiKey, userId, limit, tags)
+}
+
 type gelbooruRequest struct {
 	url *url.URL
 }
