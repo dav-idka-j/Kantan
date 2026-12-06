@@ -111,8 +111,9 @@ func (r34 *rule34) parseRule34Config(data []byte) (*rule34Config, error) {
 }
 
 func (r34 *rule34) initFeeds(config *rule34Config, persistence persistence.Persistence) {
+	cb := common.NewCB[*Rule34Response]("rule34")
 	for _, f := range config.Feeds {
-		initFeedErr := f.InitFeed(persistence)
+		initFeedErr := f.InitFeed(persistence, cb)
 		if initFeedErr == nil {
 			r34.feeds[f.Slug] = f
 		} else {

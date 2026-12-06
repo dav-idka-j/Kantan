@@ -13,8 +13,6 @@ import (
 	"nihas101.de/kantan/internal/scheduler"
 )
 
-// https://kevincox.ca/2022/05/06/rss-feed-best-practices/
-
 // TODO: Add tests
 
 type FeedServer interface {

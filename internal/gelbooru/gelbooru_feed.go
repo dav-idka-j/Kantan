@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"nihas101.de/kantan/internal/common"
 	pers "nihas101.de/kantan/internal/persistence"
 )
 
@@ -12,19 +13,25 @@ const GELBOORU_FEED_TYPE = "gelbooru:"
 
 // TODO: Add tests
 type gelbooruFeed struct {
-	Slug        string   `json:"slug,omitempty"`
-	Tags        []string `json:"tags,omitempty"`
-	Title       string   `json:"title,omitempty"`
-	MinScore    int      `json:"min-score,omitempty"`
-	persistence pers.Persistence
+	Slug           string   `json:"slug,omitempty"`
+	Tags           []string `json:"tags,omitempty"`
+	Title          string   `json:"title,omitempty"`
+	MinScore       int      `json:"min-score,omitempty"`
+	persistence    pers.Persistence
+	circuitbreaker *common.Circuitbreaker[*GelbooruResponse]
 }
 
 func (feed *gelbooruFeed) feedId() string {
 	return GELBOORU_FEED_TYPE + feed.Slug
 }
 
-func (feed *gelbooruFeed) InitFeed(persistence pers.Persistence) error {
+// TODO: This is not good design, this should be a constructor instead and wrap gelbooruFeed in something new
+func (feed *gelbooruFeed) InitFeed(
+	persistence pers.Persistence,
+	circuitbreaker *common.Circuitbreaker[*GelbooruResponse],
+) error {
 	feed.persistence = persistence
+	feed.circuitbreaker = circuitbreaker
 
 	feedId := feed.feedId()
 	internalFeed := pers.NewDatabaseFeed(feedId, feed.Title, time.Now())
@@ -71,14 +78,12 @@ func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.Title, reqBuildErr)
 		return
 	}
-	response, reqErr := request.execute()
+
+	response, reqErr := feed.circuitbreaker.Execute(request.execute)
 	if reqErr != nil {
 		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.Title, reqErr)
 		return
 	}
-
-	// TODO: Remove after done with debugging
-	//log.Printf("Response: %v", response)
 
 	for _, gp := range response.Post {
 		data := make(map[string]string)

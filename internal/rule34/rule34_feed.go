@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"nihas101.de/kantan/internal/common"
 	pers "nihas101.de/kantan/internal/persistence"
 )
 
@@ -12,19 +13,26 @@ const RULE34_FEED_TYPE = "rule34:"
 
 // TODO: Add tests
 type rule34Feed struct {
-	Slug        string   `json:"slug,omitempty"`
-	Tags        []string `json:"tags,omitempty"`
-	Title       string   `json:"title,omitempty"`
-	MinScore    int      `json:"min-score,omitempty"`
-	persistence pers.Persistence
+	Slug           string   `json:"slug,omitempty"`
+	Tags           []string `json:"tags,omitempty"`
+	Title          string   `json:"title,omitempty"`
+	MinScore       int      `json:"min-score,omitempty"`
+	persistence    pers.Persistence
+	circuitbreaker *common.Circuitbreaker[*Rule34Response]
 }
 
 func (feed *rule34Feed) feedId() string {
 	return RULE34_FEED_TYPE + feed.Slug
 }
 
-func (feed *rule34Feed) InitFeed(persistence pers.Persistence) error {
+// TODO: This is not good design, this should be a constructor instead and wrap rule34Feed in something new
+func (feed *rule34Feed) InitFeed(
+	persistence pers.Persistence,
+	circuitbreaker *common.Circuitbreaker[*Rule34Response],
+) error {
 	feed.persistence = persistence
+	feed.circuitbreaker = circuitbreaker
+
 	feedId := feed.feedId()
 	internalFeed := pers.NewDatabaseFeed(feedId, feed.Title, time.Now())
 	createErr := feed.persistence.Create(*internalFeed)
@@ -69,14 +77,12 @@ func (feed rule34Feed) FetchPosts(apiKey string, userId string, limit int) {
 		log.Printf("[%s] Failed to fetch new posts from rule34 for feed: %v", feed.Title, reqBuildErr)
 		return
 	}
-	response, reqErr := request.execute()
+
+	response, reqErr := feed.circuitbreaker.Execute(request.execute)
 	if reqErr != nil {
 		log.Printf("[%s] Failed to fetch new posts from rule34 for feed: %v", feed.Title, reqErr)
 		return
 	}
-
-	// TODO: Remove after done with debugging
-	//log.Printf("Response: %v", response)
 
 	for _, r34p := range response.Posts {
 		data := make(map[string]string)
