@@ -11,7 +11,6 @@ import (
 
 const GELBOORU_FEED_TYPE = "gelbooru:"
 
-// TODO: Add tests
 type gelbooruFeed struct {
 	Slug           string   `json:"slug,omitempty"`
 	Tags           []string `json:"tags,omitempty"`
@@ -19,6 +18,7 @@ type gelbooruFeed struct {
 	MinScore       int      `json:"min-score,omitempty"`
 	persistence    pers.Persistence
 	circuitbreaker *common.Circuitbreaker[*GelbooruResponse]
+	requestFactory GelbooruRequestFactory
 }
 
 func (feed *gelbooruFeed) feedId() string {
@@ -29,9 +29,11 @@ func (feed *gelbooruFeed) feedId() string {
 func (feed *gelbooruFeed) InitFeed(
 	persistence pers.Persistence,
 	circuitbreaker *common.Circuitbreaker[*GelbooruResponse],
+	requestFactory GelbooruRequestFactory,
 ) error {
 	feed.persistence = persistence
 	feed.circuitbreaker = circuitbreaker
+	feed.requestFactory = requestFactory
 
 	feedId := feed.feedId()
 	internalFeed := pers.NewDatabaseFeed(feedId, feed.Title, time.Now())
@@ -73,7 +75,7 @@ func (feed gelbooruFeed) FetchPosts(apiKey string, userId string, limit int) {
 
 	// TODO: Add tags to exclude
 
-	request, reqBuildErr := NewGelbooruRequest(apiKey, userId, limit, tags)
+	request, reqBuildErr := feed.requestFactory.NewRequest(apiKey, userId, limit, tags)
 	if reqBuildErr != nil {
 		log.Printf("[%s] Failed to fetch new posts from gelbooru for feed: %v", feed.Title, reqBuildErr)
 		return

@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-// TODO: Add tests
-
 // For dependency injection
 type SchedulerFactory func(
 	updateInterval time.Duration,

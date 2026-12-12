@@ -15,6 +15,16 @@ type Rule34Request interface {
 	execute() (*Rule34Response, error)
 }
 
+type Rule34RequestFactory interface {
+	NewRequest(apiKey string, userId string, limit int, tags []string) (Rule34Request, error)
+}
+
+type rule34RequestFactory struct{}
+
+func (f *rule34RequestFactory) NewRequest(apiKey string, userId string, limit int, tags []string) (Rule34Request, error) {
+	return NewRule34Request(apiKey, userId, limit, tags)
+}
+
 type rule34Request struct {
 	url *url.URL
 }
