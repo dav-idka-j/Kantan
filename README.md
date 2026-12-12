@@ -13,7 +13,7 @@ CGO_ENABLED=1 go run cmd/kantan/main.go
 
 Run tests via:
 ```bash
-go test ./...
+CGO_ENABLED=1 go test ./...
 ```
 
 ## Running with Podman Compose

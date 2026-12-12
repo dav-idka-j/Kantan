@@ -11,7 +11,6 @@ import (
 
 const RULE34_FEED_TYPE = "rule34:"
 
-// TODO: Add tests
 type rule34Feed struct {
 	Slug           string   `json:"slug,omitempty"`
 	Tags           []string `json:"tags,omitempty"`

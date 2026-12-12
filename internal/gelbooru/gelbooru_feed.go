@@ -11,7 +11,6 @@ import (
 
 const GELBOORU_FEED_TYPE = "gelbooru:"
 
-// TODO: Add tests
 type gelbooruFeed struct {
 	Slug           string   `json:"slug,omitempty"`
 	Tags           []string `json:"tags,omitempty"`

@@ -8,14 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/joho/godotenv"
 	"davidkaj.de/kantan/internal/common"
 	gelb "davidkaj.de/kantan/internal/gelbooru"
 	persist "davidkaj.de/kantan/internal/persistence"
 	r34 "davidkaj.de/kantan/internal/rule34"
+	"github.com/joho/godotenv"
 )
-
-// TODO: Add tests
 
 type FeedServerConfig struct {
 	baseUrl        string

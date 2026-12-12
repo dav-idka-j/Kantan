@@ -2,8 +2,6 @@ package persistence
 
 import "sort"
 
-// TODO: Add tests
-
 type inMemory struct {
 	cacheSize int
 	feeds     map[string]DatabaseFeed
@@ -47,7 +45,7 @@ func (inMemory *inMemory) Persist(post DatabasePost) error {
 		return sortedPosts[i].Id > sortedPosts[j].Id
 	})
 
-	lim := max(20, len(sortedPosts)) // TODO: Take this limit from the config instead of hardcoding to 20
+	lim := min(20, len(sortedPosts)) // TODO: Take this limit from the config instead of hardcoding to 20
 	inMemory.posts[post.FeedId] = sortedPosts[:lim]
 	return nil
 }
@@ -69,6 +67,6 @@ func (inMemory *inMemory) GetFeed(feedId string) (*DatabaseFeed, error) {
 func (inMemory *inMemory) GetPosts(feedId string) ([]DatabasePost, error) {
 	// The posts are assumed to already be sorted correctly in Persist
 	posts := inMemory.posts[feedId]
-	lim := max(inMemory.cacheSize, len(posts))
+	lim := min(inMemory.cacheSize, len(posts))
 	return posts[:lim], nil
 }

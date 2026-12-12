@@ -4,11 +4,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/gorilla/feeds"
 	"davidkaj.de/kantan/internal/persistence"
+	"github.com/gorilla/feeds"
 )
-
-// TODO: Add tests
 
 type RenderedFeed interface {
 	Rss() string

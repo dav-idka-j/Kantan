@@ -6,8 +6,6 @@ import (
 	"davidkaj.de/kantan/internal/common"
 )
 
-// TODO: Add tests
-
 // TODO: Can be extracted to commons
 type Rule34FeedFetcher interface {
 	Run(ctx context.Context)

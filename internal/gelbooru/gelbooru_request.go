@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-// TODO: Add tests
-
 type GelbooruRequest interface {
 	execute() (*GelbooruResponse, error)
 }

@@ -1,6 +1,5 @@
 package server
 
-// TODO: Add tests
 import (
 	"encoding/xml"
 	"net/http"

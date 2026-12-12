@@ -10,8 +10,6 @@ import (
 	"golang.org/x/time/rate"
 )
 
-// TODO: Add tests
-
 type RateLimiter interface {
 	SetLimit(key string, limit int) error
 	Do(ctx context.Context, job Job) error
